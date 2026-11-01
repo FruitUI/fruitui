@@ -1199,6 +1199,15 @@ test('long content shows its first lines until Show More, and content a line or 
   // A phone shows two.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await shownLines(content)).shown).toBe(2);
+  // Headings aren't among them: a suggestion's Notes heading shows with two notes under it.
+  const notes = page.locator('#component-suggestion .f-suggestion').first().locator('.f-more__content');
+  await expect.poll(async () => (await shownLines(notes)).shown).toBe(2);
+  expect(
+    await notes.evaluate(element => {
+      const heading = element.querySelector('h4');
+      return heading.getBoundingClientRect().bottom <= element.getBoundingClientRect().bottom;
+    }),
+  ).toBe(true);
   // --f-more-lines sets how many show, phones included (read when the content is measured: here, as
   // the width changes).
   await long.evaluate(element => element.style.setProperty('--f-more-lines', '3'));

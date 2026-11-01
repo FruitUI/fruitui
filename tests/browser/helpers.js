@@ -68,7 +68,7 @@ export function selectMarkdown(field, { text, from = 0, at } = {}) {
   );
 }
 
-/** How many lines of a Show More's text show in full while it is collapsed, and how many it has. */
+/** How many lines of a Show More's text, headings aside, show in full while it is collapsed, and how many it has. */
 export function shownLines(content) {
   return content.evaluate(element => {
     const origin = element.getBoundingClientRect().top - element.scrollTop;
@@ -77,6 +77,7 @@ export function shownLines(content) {
     const tops = new Set();
     let shown = 0;
     while (walker.nextNode()) {
+      if (walker.currentNode.parentElement.closest('h1, h2, h3, h4, h5, h6')) continue;
       range.selectNodeContents(walker.currentNode);
       for (const rect of range.getClientRects()) {
         const top = Math.round(rect.top - origin);

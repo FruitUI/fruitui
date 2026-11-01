@@ -322,7 +322,12 @@ export const tickets = [
     // show above it, their first lines until Show More.
     aiDraft: {
       meta: 'English · Medium confidence',
-      notes: ['Lena’s studio has asked about guests before.', 'Guests can comment and upload files, but not edit.'],
+      notes: [
+        'Lena’s studio has asked about guests before.',
+        'Guests can comment and upload files, but not edit.',
+        'Guests don’t take a paid seat.',
+        'An invite link works for seven days.',
+      ],
       sources: [
         { title: 'Inviting guests to a project', url: 'https://forma.example/help/guests', site: 'forma.example/help' },
         {
