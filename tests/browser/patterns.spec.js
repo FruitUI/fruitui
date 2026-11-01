@@ -1196,10 +1196,17 @@ test('long content shows its first lines until Show More, and content a line or 
   await expect(content).toHaveCSS('mask-image', 'none');
   await less.click();
   await expect(more).toHaveAttribute('aria-expanded', 'false');
-  // --f-more-lines sets how many lines show (read when the content is measured: here, as the width changes).
-  await long.evaluate(element => element.style.setProperty('--f-more-lines', '2'));
-  await page.setViewportSize({ width: 1000, height: 1100 });
+  // A phone shows two.
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await shownLines(content)).shown).toBe(2);
+  // --f-more-lines sets how many show, phones included (read when the content is measured: here, as
+  // the width changes).
+  await long.evaluate(element => element.style.setProperty('--f-more-lines', '3'));
+  await page.setViewportSize({ width: 1000, height: 1100 });
+  await expect.poll(async () => (await shownLines(content)).shown).toBe(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await shownLines(content)).shown).toBe(3);
+  await page.setViewportSize({ width: 1440, height: 1100 });
   // A short one has no button; content that grows (a morph, a script) is measured again.
   await expect(short.locator('.f-more__toggle')).toBeHidden();
   expect(await short.locator('.f-more__content').evaluate(element => element.scrollHeight - element.clientHeight)).toBe(
