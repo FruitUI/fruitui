@@ -24,6 +24,17 @@ test('every public CSS family and Blade adapter is registered in the catalog', (
   expect(catalog.flatMap(entry => entry.blade).sort(), 'Every Blade adapter needs gallery usage').toEqual(adapters);
 });
 
+test('every Preact component is registered in the catalog with its Blade adapter', async () => {
+  const exported = Object.keys(await import('../../src/preact/index.js'))
+    .filter(name => /^[A-Z]/.test(name))
+    .sort();
+  expect(catalog.flatMap(entry => entry.preact ?? []).sort(), 'Every Preact component needs a catalog entry').toEqual(
+    exported,
+  );
+  for (const entry of catalog.filter(entry => entry.preact))
+    expect(entry.blade.length, `${entry.id}'s Preact components mirror its Blade adapters`).toBeGreaterThan(0);
+});
+
 test('every catalog entry has a live specimen plus HTML and Blade usage', async ({ page }) => {
   await page.goto('/components.html');
   await expect(page.locator('[data-component]')).toHaveCount(catalog.length);

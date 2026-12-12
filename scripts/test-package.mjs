@@ -26,7 +26,9 @@ try {
     'build/editor.js',
     'build/livewire.global.js',
     'build/standalone.global.js',
+    'build/preact.js',
     'src/js/livewire.js',
+    'src/preact/index.js',
     'docs/component-policy.md',
     'docs/component-catalog.json',
     'docs/adoption.md',
@@ -36,6 +38,8 @@ try {
   const manifest = JSON.parse(await readFile(join(temp, 'package-lock.json'), 'utf8'));
   for (const peer of ['@tiptap/core', '@lezer/markdown'])
     assert(!manifest.packages[`node_modules/${peer}`], 'Core consumers must not install an editor automatically');
+  for (const peer of ['preact', 'htm'])
+    assert(!manifest.packages[`node_modules/${peer}`], 'Core consumers must not install Preact automatically');
   await writeFile(
     join(temp, 'smoke.mjs'),
     `import fruitUI, {fruitToast, toast, confirm, fruitConfirmer, dialog} from 'fruitui/alpine'; import bundled from 'fruitui/dist/alpine.js'; const registrations=[]; fruitUI({data:name=>registrations.push(name), magic:name=>registrations.push('$'+name)}); if(!registrations.includes('fruitToast') || typeof bundled !== 'function' || typeof fruitToast !== 'function' || typeof toast !== 'function' || !registrations.includes('$toast') || typeof confirm !== 'function' || typeof fruitConfirmer !== 'function' || !registrations.includes('fruitConfirmer') || !registrations.includes('$confirm') || typeof dialog !== 'function' || !registrations.includes('$dialog')) throw Error('Missing helpers'); console.log('Packaged imports, docs, compiled assets and optional peers verified');`,

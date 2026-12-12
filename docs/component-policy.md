@@ -174,7 +174,7 @@ Server-rendered markup must survive Livewire morphs: anything a helper adds at r
 
 ## Ownership boundaries
 
-These apply equally to HTML, Blade, Alpine and Livewire. Actual uses of each pattern are listed in the catalog.
+These apply equally to HTML, Blade, Alpine, Livewire and Preact. Actual uses of each pattern are listed in the catalog.
 
 - **Item List / Item Row:** the list is a native list, not a listbox; the row is a button that opens one item. Quiet and filled change only presentation. Put a bulk-selection checkbox beside the button inside the list item, never inside it. Slots inside the button hold noninteractive content only. Applications own which item is open (`aria-current`), arrow-key navigation and responsive geometry.
 - **Workspace / Pane / Splitter:** Workspace and Pane own frame chrome, surfaces, borders and scroll/focus treatment. Applications define columns, width tokens, container queries and pane visibility. Splitter changes one declared width token within bounds while reserving the flexible pane's width; it never collapses panes or persists widths. Hide handles whenever panes stack or are replaced by compact navigation.
@@ -196,7 +196,7 @@ Before adding a primitive or option, describe the requested use, the semantic pu
 
 1. Add or update the catalog entry, including its contract, and run `npm run build:docs`.
 2. Add the gallery specimen and HTML usage, then run `composer gallery`.
-3. Keep adapter parity across HTML, Blade, Alpine and Livewire.
+3. Keep adapter parity across HTML, Blade, Alpine, Livewire and Preact.
 4. Verify every affected state in light and dark appearances.
 5. Add focused regression coverage for new behavior or validation.
 
