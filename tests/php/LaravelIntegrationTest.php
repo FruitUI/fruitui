@@ -210,6 +210,19 @@ class LaravelIntegrationTest extends TestCase
         $this->assertSame('POST', $xpath->query('//div[contains(@class, "f-toast__action")]//form')->item(0)->getAttribute('method'));
     }
 
+    public function test_toaster_has_a_button_for_an_action_sent_with_a_message(): void
+    {
+        $html = Blade::render('<x-fruit::toaster />');
+        $xpath = $this->xpath($html);
+        $action = $xpath->query('//div[@role="status"]/div[contains(@class, "f-toast__action")]')->item(0);
+
+        $this->assertSame('actionLabel', $action->getAttribute('x-show'));
+        $button = $xpath->query('button', $action)->item(0);
+        $this->assertSame('button', $button->getAttribute('type'));
+        $this->assertSame('actionLabel', $button->getAttribute('x-text'));
+        $this->assertSame('runAction()', $button->getAttribute('x-on:click'));
+    }
+
     public function test_token_fields_and_comboboxes_offer_server_search(): void
     {
         $html = Blade::render('<x-fruit::token-field name="cc" submit="list" search="server" x-on:fruit-suggest="find($event.detail.query)">ann@example.com<x-slot:options><option value="bob@example.com">Bob</option></x-slot:options></x-fruit::token-field>');

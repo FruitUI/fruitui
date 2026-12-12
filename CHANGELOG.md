@@ -21,6 +21,7 @@ Breaking changes in this pass, with migration:
 
 Added:
 
+- **Toast actions from the browser.** `toast(message, { action: { label, run } })` and `$toast(…)` show a button, such as Undo, that closes the toast and calls `run`. The toaster renders it (`actionLabel`, `runAction()`); a plain-HTML outlet adds the button to use it. Server toasts stay text only.
 - Blade adapters for Avatar, Badge, Tooltip, Sidebar (`sidebar`, `sidebar-group`, `sidebar-item`) and a managed `toaster` outlet.
 - Named dialogs (`name`) opened and closed by `fruit-dialog-open`/`fruit-dialog-close` events; `fruitToast({ message })` initial messages.
 - `FruitUI\Fruit::toast()`, `flashToast()`, `openDialog()` and `closeDialog()`, callable from components, form objects, actions and controllers.

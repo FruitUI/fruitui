@@ -719,7 +719,10 @@
     x-data="fruitToast({&quot;duration&quot;:4000,&quot;message&quot;:null,&quot;tone&quot;:&quot;neutral&quot;,&quot;action&quot;:false})"
     x-show="notice" x-cloak>
     <span x-text="notice"></span>
+        <div class="f-toast__action" x-show="actionLabel">
+        <button type="button" class="f-button f-button--ghost f-button--small" x-text="actionLabel" x-on:click="runAction()"></button>
     </div>
+</div>
 
 <div class="f-stack" aria-hidden="true">
     <div class="f-toast gallery-toast">Conversation archived.</div>

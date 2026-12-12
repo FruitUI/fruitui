@@ -148,6 +148,52 @@ test('an initial toast action submits natively and is not reused for later notic
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
 });
 
+test('a toast action sent with a message closes the toast and runs once', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5180/toast-action');
+  const send = (message, action) =>
+    page.evaluate(
+      async ({ message, action }) => {
+        const { toast } = await import('http://127.0.0.1:5173/src/js/toast.js');
+        window.undone ??= 0;
+        const actions = {
+          count: { label: 'Undo', run: () => window.undone++ },
+          announce: { label: 'Undo', run: () => toast('Reopened.') },
+          broken: { label: 'Undo' },
+        };
+        try {
+          toast(message, action ? { action: actions[action] } : {});
+        } catch (error) {
+          return error.message;
+        }
+      },
+      { message, action },
+    );
+  const toaster = page.locator('.f-toast');
+
+  await send('Conversation closed.', 'count');
+  await expect(toaster).toContainText('Conversation closed.');
+  // Only the message's own action shows, not the initial message's.
+  await expect(toaster.getByRole('button', { name: 'Undo' })).toHaveCount(1);
+  await toaster.getByRole('button', { name: 'Undo' }).click();
+  await expect(toaster).toBeHidden();
+  expect(await page.evaluate(() => window.undone)).toBe(1);
+
+  // A toast the action sends stays, without the action.
+  await send('Conversation closed.', 'announce');
+  await toaster.getByRole('button', { name: 'Undo' }).click();
+  await expect(toaster).toContainText('Reopened.');
+  await expect(toaster.getByRole('button')).toHaveCount(0);
+
+  // A later message without one hides it.
+  await send('Conversation closed.', 'count');
+  await send('Saved.');
+  await expect(toaster).toContainText('Saved.');
+  await expect(toaster.getByRole('button')).toHaveCount(0);
+  expect(await page.evaluate(() => window.undone)).toBe(1);
+
+  expect(await send('Conversation closed.', 'broken')).toContain('{ label, run }');
+});
+
 test('a toast announced while a modal dialog is open appears above it', async ({ page }) => {
   await page.goto('/components.html');
   await page.getByRole('button', { name: 'Open Named Dialog' }).click();
