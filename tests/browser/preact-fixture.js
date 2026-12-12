@@ -2,8 +2,20 @@ import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { html } from 'htm/preact';
 import {
+  Alert,
+  Attachment,
+  Avatar,
   Badge,
   Button,
+  Disclosure,
+  Divider,
+  History,
+  Message,
+  MessageEvent,
+  More,
+  Spinner,
+  Thread,
+  Typing,
   Checkbox,
   ContextMenu,
   EmptyState,
@@ -89,11 +101,65 @@ function List() {
   </section>`;
 }
 
+// A conversation's history as an application draws it.
+const LONG = Array.from({ length: 30 }, (_, i) => `<p>Line ${i + 1} of a long message.</p>`).join('');
+
+function Conversation() {
+  return html`<div style="height: 360px; display: flex; flex-direction: column">
+    <${History} label="Conversation History" latestLabel="Newest" id="history">
+      <${Divider}>Today<//>
+      <${Thread} density="compact" aria-label="Today">
+        <li>
+          <${Message}
+            layout="stacked"
+            avatar=${html`<${Avatar}>CC<//>`}
+            author="Casey Customer"
+            meta=${html`<${Badge} tone="warning">Note<//>`}
+            headers=${html`<span>To: support@example.com</span>`}
+            slots=${{ headers: { class: 'recipients' }, status: { tone: 'danger' }, original: { label: 'Translated from Danish', lang: 'da' } }}
+            time="2m"
+            datetime="2026-12-12T10:00:00Z"
+            status="Message not sent to customer"
+            original="Hvor er min ordre?"
+            attachments=${html`<${Attachment}
+              href="/files/1"
+              detail="12 KB"
+              leading="📎"
+              actions=${html`<${Button}>Delete<//>`}
+              >invoice.pdf<//
+            >`}
+            footer=${html`<span>Customer viewed 1m ago</span>`}
+            actions=${html`<${Button} variant="ghost">More<//>`}
+            id="first"
+          >
+            <${More} showLabel="Show All" hideLabel="Show Fewer" id="more"
+              ><div dangerouslySetInnerHTML=${{ __html: LONG }}
+            /><//>
+          <//>
+        </li>
+        <li><${MessageEvent} time="1m" datetime="2026-12-12T10:01:00Z" id="event">Alex assigned to Sam<//></li>
+        <li>
+          <${Message} direction="outgoing" mine continued author="Alex" time="now" id="mine">
+            <${Disclosure} variant="quiet" title="Signature">Alex, Support<//>
+          <//>
+        </li>
+      <//>
+      <${Alert} tone="warning" actions=${html`<${Button} size="small">Show Images<//>`}>Images are not shown.<//>
+      <${Typing}>Sam is writing a reply<//>
+      <${Spinner} />
+      <div style="height: 600px"></div>
+    <//>
+  </div>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
   mount() {
     render(html`<${List} />`, root);
+  },
+  mountConversation() {
+    render(html`<${Conversation} />`, root);
   },
   unmount() {
     render(null, root);
@@ -109,6 +175,13 @@ window.fixture = {
       () => html`<${ItemLink} href="#" unread="yes" title="Not a boolean" />`,
       () => html`<${Menu} placement="left">Items<//>`,
       () => html`<${MenuGroup}>Unnamed<//>`,
+      () => html`<${Message} variant="note" continued>A note<//>`,
+      () => html`<${Message} mine>Received<//>`,
+      () => html`<${Message} original="Hallo">No label<//>`,
+      () => html`<${Message} status="Sent" slots=${{ status: { tone: 'success' } }}>Tone<//>`,
+      () => html`<${Attachment} href="#" thumbnail="img" leading="icon">Both<//>`,
+      () => html`<${Alert} tone="loud">Loud<//>`,
+      () => html`<${Thread} density="tight" />`,
     ].map(element => {
       const scratch = document.createElement('div');
       try {

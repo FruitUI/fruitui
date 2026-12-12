@@ -47,7 +47,72 @@ test('rows are item links with the Blade markup', async ({ page }) => {
     'FruitUI unread must be a boolean.',
     'FruitUI Menu placement must be one of: below, above.',
     'FruitUI MenuGroup needs a label.',
+    'FruitUI message continued joins a message to the one before it from the same person; notes and generated text keep their own header.',
+    'FruitUI message mine marks a sent message; use it with direction="outgoing".',
+    'FruitUI message original needs a label naming it, such as label="Translated from Danish" or label="Sent in Danish".',
+    'FruitUI Message status tone must be one of: neutral, warning, danger.',
+    'FruitUI attachment thumbnail replaces the leading and trailing slots; put commands in the actions slot.',
+    'FruitUI Alert tone must be one of: info, success, warning, danger.',
+    'FruitUI Thread density must be one of: comfortable, compact.',
   ]);
+});
+
+test('a history draws messages and events with the Blade markup', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountConversation());
+  const message = page.locator('#first');
+  await expect(message).toHaveClass('f-message f-message--stacked');
+  expect(await message.evaluate(element => [...element.children].map(child => child.className))).toEqual([
+    'f-message__avatar',
+    'f-message__header',
+    'f-message__status',
+    'f-message__body',
+    'f-disclosure f-disclosure--quiet f-message__original',
+    'f-message__attachments',
+    'f-message__footer',
+    'f-message__actions',
+  ]);
+  await expect(message.locator('.f-message__identity')).toHaveText('Casey Customer Note To: support@example.com');
+  await expect(message.locator('.f-message__headers')).toHaveClass('f-message__headers recipients');
+  await expect(message.locator('time')).toHaveAttribute('datetime', '2026-12-12T10:00:00Z');
+  await expect(message.locator('.f-message__status')).toHaveAttribute('data-tone', 'danger');
+  await expect(message.locator('.f-message__original summary')).toHaveText('Translated from Danish');
+  await expect(message.locator('.f-message__original-text')).toHaveAttribute('lang', 'da');
+  await expect(message.getByRole('group', { name: 'Message actions' })).toBeVisible();
+  await expect(message.locator('.f-attachment__frame > a.f-attachment')).toHaveAttribute('href', '/files/1');
+  await expect(message.getByRole('group', { name: 'Attachment actions' })).toHaveCount(1);
+  await expect(message.locator('.f-avatar')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('#mine')).toHaveClass('f-message f-message--outgoing f-message--mine f-message--continued');
+  await expect(page.locator('#event .f-message-event__text')).toHaveText('Alex assigned to Sam');
+  await expect(page.getByRole('separator', { name: 'Today' })).toHaveClass('f-divider');
+  await expect(page.getByRole('status')).toContainText('Sam is writing a reply');
+});
+
+test('show more folds long content and opens it', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountConversation());
+  const more = page.locator('#more');
+  await expect(more).toHaveAttribute('data-overflowing', '');
+  const toggle = more.locator('.f-more__toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toContainText('Show All');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('a history opens at its newest message and offers the way back to it', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountConversation());
+  const history = page.getByRole('region', { name: 'Conversation History' });
+  await expect
+    .poll(() => history.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight))
+    .toBeLessThan(2);
+  const latest = history.getByRole('button', { name: 'Newest' });
+  await expect(latest).toBeHidden();
+  await history.evaluate(element => element.scrollTo({ top: 0 }));
+  await expect(latest).toBeVisible();
+  await latest.click();
+  await expect(latest).toBeHidden();
+  // Ended with the component: nothing left listening.
+  await page.evaluate(() => window.fixture.unmount());
+  await expect(history).toHaveCount(0);
 });
 
 test('list selection checks the rows through the application state', async ({ page }) => {
