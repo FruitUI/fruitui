@@ -4,6 +4,8 @@ import { html } from 'htm/preact';
 import {
   Alert,
   Card,
+  CopyButton,
+  Dialog,
   Segment,
   Segmented,
   Skeleton,
@@ -384,6 +386,38 @@ function Report() {
   </div>`;
 }
 
+/** Maintenance: a command to copy, and a dialog with a form that closes with its value. */
+function Tools() {
+  const [open, setOpen] = useState(false);
+  const [closed, setClosed] = useState('');
+  return html`<div id="tools">
+    <code>php artisan schedule:run</code>
+    <${CopyButton}
+      value="php artisan schedule:run"
+      id="copy-command"
+      messages=${{ copy: 'Copy Command', copied: 'Copied!' }}
+    />
+    <${CopyButton} value="SESSION_SECURE_COOKIE=true" size="small">Copy Line<//>
+    <button type="button" id="open-fetch" onClick=${() => setOpen(true)}>Fetch Now</button>
+    <output id="closed">${closed}</output>
+    <${Dialog}
+      open=${open}
+      onClose=${value => {
+        setOpen(false);
+        setClosed(value || 'dismissed');
+      }}
+      aria-labelledby="fetch-title"
+      id="fetch"
+    >
+      <form method="dialog">
+        <header class="f-dialog__header"><h2 id="fetch-title">Fetch Emails Now</h2></header>
+        <div class="f-dialog__body">Fetch the last 3 days.</div>
+        <footer class="f-dialog__footer"><button value="fetch">Fetch</button></footer>
+      </form>
+    <//>
+  </div>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -407,6 +441,9 @@ window.fixture = {
   },
   mountReport() {
     render(html`<${Report} />`, root);
+  },
+  mountTools() {
+    render(html`<${Tools} />`, root);
   },
   unmount() {
     render(null, root);

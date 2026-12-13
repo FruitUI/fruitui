@@ -425,3 +425,30 @@ test('a report draws its card, tooltip, segmented choice, table and skeleton wit
   await expect(page.locator('#loading')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('#loading .f-skeleton__line')).toHaveCount(2);
 });
+
+test('a copy button copies its value and a dialog opens and closes with its value', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => window.fixture.mountTools());
+  const copy = page.getByRole('button', { name: 'Copy Command' });
+  await expect(copy).toHaveClass('f-button f-button--icon');
+  await copy.click();
+  await expect(page.locator('.f-copy').first()).toHaveAttribute('data-copied', '');
+  await expect(page.locator('.f-copy').first().getByRole('status')).toHaveText('Copied!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('php artisan schedule:run');
+  await expect(page.getByRole('button', { name: 'Copy Line' })).toHaveClass('f-button f-button--small');
+  // The dialog is modal while open; its form closes it with the button's value.
+  const dialog = page.getByRole('dialog', { name: 'Fetch Emails Now' });
+  await expect(dialog).toBeHidden();
+  await page.locator('#open-fetch').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveClass('f-dialog');
+  expect(await page.evaluate(() => document.getElementById('fetch').matches(':modal'))).toBe(true);
+  await dialog.getByRole('button', { name: 'Fetch' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#closed')).toHaveText('fetch');
+  await page.locator('#open-fetch').click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#closed')).toHaveText('dismissed');
+});
