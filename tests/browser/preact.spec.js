@@ -62,6 +62,9 @@ test('rows are item links with the Blade markup', async ({ page }) => {
     'FruitUI Suggestion statusTone must be one of: neutral, working, warning, danger.',
     'FruitUI Editor mode must be one of: rich, markdown.',
     'FruitUI Editor formats is a list, or null for all.',
+    'FruitUI Combobox search must be one of: local, server.',
+    'FruitUI DateField type must be one of: date, datetime-local.',
+    'FruitUI FormSection level must be one of: 2, 3, 4.',
   ]);
 });
 
@@ -298,4 +301,37 @@ test('a floating disclosure opens its panel, and a suggestion draws its parts', 
   await expect(draft.locator('.f-suggestion__translation')).toHaveAttribute('lang', 'nl');
   await expect(draft.getByRole('group', { name: 'Actions' })).toContainText('Use Draft');
   await expect(draft.locator('.f-suggestion__body')).toHaveText('Hello, your order is on its way.');
+});
+
+test('a settings form draws its section, combobox, date and switch with the Blade markup', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountSettings());
+  const section = page.locator('#profile');
+  await expect(section).toHaveClass('f-form-section');
+  await expect(section).toHaveAttribute('aria-labelledby', 'profile-title');
+  await expect(section.locator('h2#profile-title')).toHaveText('Profile');
+  await expect(section.locator('.f-form-section__rows > .f-field')).toHaveCount(2);
+  await expect(section.locator('.f-form-section__footer')).toHaveText('Shown to your team');
+  // The combobox asks the application as the user types and keeps the choice in its select.
+  const combobox = section.locator('.f-combobox');
+  await expect(combobox).toHaveAttribute('data-fruit-search', 'server');
+  await expect(combobox.locator('select')).toBeHidden();
+  const query = combobox.getByRole('combobox');
+  await query.fill('Bo');
+  expect(await page.evaluate(() => window.fixture.log)).toContain('suggest Bo');
+  await page.getByRole('option', { name: 'Bob Stone' }).click();
+  await expect(combobox.locator('select')).toHaveValue('2');
+  await expect(query).toHaveValue('Bob Stone');
+  expect(await page.evaluate(() => window.fixture.log)).toContain('customer 2');
+  // The date keeps its native input; the calendar opens from it.
+  const date = section.locator('.f-date-picker');
+  await expect(date.locator('input[type="date"]')).toHaveValue('2026-12-01');
+  await date.locator('input').click();
+  await expect(page.getByRole('dialog', { name: 'Pick a Date' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // The switch is a checkbox with its description outside the label.
+  const toggle = section.getByRole('switch', { name: 'Legal Hold' });
+  await expect(toggle).toHaveAttribute('aria-describedby', 'hold-choice-description');
+  await expect(section.locator('#hold-choice-description')).toHaveText('Never delete them');
+  await toggle.check();
+  await expect(toggle).toBeChecked();
 });

@@ -36,6 +36,10 @@ import {
   Select,
   Suggestion,
   TokenField,
+  Combobox,
+  DateField,
+  FormSection,
+  Switch,
 } from '../../src/preact/index.js';
 import { Editor } from '../../src/preact/editor.js';
 
@@ -227,6 +231,31 @@ function Composer() {
   <//>`;
 }
 
+// A settings form as an application draws it: a section, a customer to search, a date and a switch.
+function Settings() {
+  return html`<form id="settings">
+    <${FormSection} title="Profile" footer="Shown to your team" id="profile">
+      <${Field} label="Customer" for="customer">
+        <${Combobox}
+          id="customer"
+          name="customer"
+          search="server"
+          noMatches="Nobody found"
+          onfruit-suggest=${event => log.push(`suggest ${event.detail.query}`)}
+          onChange=${event => log.push(`customer ${event.target.value}`)}
+          ><option value=""></option>
+          <option value="1">Ann Lee</option>
+          <option value="2">Bob Stone</option><//
+        >
+      <//>
+      <${Field} label="After" for="after">
+        <${DateField} id="after" name="after" value="2026-12-01" labels=${{ choose: 'Pick a Date' }} />
+      <//>
+      <${Switch} id="hold" name="hold" description="Never delete them">Legal Hold<//>
+    <//>
+  </form>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -238,6 +267,9 @@ window.fixture = {
   },
   mountComposer() {
     render(html`<${Composer} />`, root);
+  },
+  mountSettings() {
+    render(html`<${Settings} />`, root);
   },
   unmount() {
     render(null, root);
@@ -268,6 +300,9 @@ window.fixture = {
       () => html`<${Suggestion} title="Draft" statusTone="success" />`,
       () => html`<${Editor} mode="html" />`,
       () => html`<${Editor} formats="bold" />`,
+      () => html`<${Combobox} search="remote" />`,
+      () => html`<${DateField} type="month" />`,
+      () => html`<${FormSection} title="Profile" level=${5} />`,
     ].map(element => {
       const scratch = document.createElement('div');
       try {
