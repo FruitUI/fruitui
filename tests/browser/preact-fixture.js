@@ -3,6 +3,12 @@ import { useRef, useState } from 'preact/hooks';
 import { html } from 'htm/preact';
 import {
   Alert,
+  Card,
+  Segment,
+  Segmented,
+  Skeleton,
+  Table,
+  Tooltip,
   Attachment,
   Avatar,
   Badge,
@@ -336,6 +342,48 @@ function Room() {
   </div>`;
 }
 
+/** A report: a figure in a card with its help, a segmented choice, a table and loading lines. */
+function Report() {
+  const [group, setGroup] = useState('w');
+  return html`<div id="report">
+    <${Card} id="metric">
+      New Conversations
+      <${Tooltip} text="Started in this period." textId="metric-help">
+        <button type="button" class="f-button f-button--ghost" aria-describedby="metric-help">Help</button>
+      <//>
+    <//>
+    <${Segmented} legend="Group By" legendHidden=${true} id="group">
+      ${['d', 'w', 'm'].map(
+        value =>
+          html`<${Segment}
+            key=${value}
+            name="group"
+            value=${value}
+            checked=${group === value}
+            onChange=${() => setGroup(value)}
+            >${{ d: 'Day', w: 'Week', m: 'Month' }[value]}<//
+          >`,
+      )}
+    <//>
+    <output id="group-value">${group}</output>
+    <${Table} id="table">
+      <thead>
+        <tr>
+          <th>Mailbox</th>
+          <th>New</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Support</td>
+          <td>3</td>
+        </tr>
+      </tbody>
+    <//>
+    <${Skeleton} lines=${2} id="loading" />
+  </div>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -356,6 +404,9 @@ window.fixture = {
   },
   mountRoom() {
     render(html`<${Room} />`, root);
+  },
+  mountReport() {
+    render(html`<${Report} />`, root);
   },
   unmount() {
     render(null, root);

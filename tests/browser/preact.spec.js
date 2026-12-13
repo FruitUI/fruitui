@@ -394,3 +394,34 @@ test('a room keeps its place in a bounded window, completes mentions and lists i
   await expect(chips).toHaveCount(2);
   await expect(chips.last().locator('button')).toHaveCount(0);
 });
+
+test('a report draws its card, tooltip, segmented choice, table and skeleton with the Blade markup', async ({
+  page,
+}) => {
+  await page.evaluate(() => window.fixture.mountReport());
+  await expect(page.locator('#metric')).toHaveClass('f-card');
+  await expect(page.locator('#metric')).toHaveJSProperty('tagName', 'SECTION');
+  // The tooltip's text describes its trigger and shows on focus.
+  const help = page.getByRole('button', { name: 'Help' });
+  await expect(page.locator('#metric .f-tooltip > #metric-help')).toHaveAttribute('role', 'tooltip');
+  await expect(page.locator('#metric-help')).toBeHidden();
+  await help.focus();
+  await expect(page.locator('#metric-help')).toBeVisible();
+  await expect(help).toHaveAccessibleDescription('Started in this period.');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#metric-help')).toBeHidden();
+  // The segmented choice is a named group of radios.
+  const group = page.getByRole('group', { name: 'Group By' });
+  await expect(group).toHaveClass('f-fieldset');
+  await expect(group.locator('legend')).toHaveClass('f-sr-only');
+  await expect(group.locator('.f-segmented > label > input[type="radio"]')).toHaveCount(3);
+  await expect(group.getByRole('radio', { name: 'Week' })).toBeChecked();
+  await group.getByRole('radio', { name: 'Month' }).check();
+  await expect(group.getByRole('radio', { name: 'Month' })).toBeChecked();
+  await expect(page.locator('#group-value')).toHaveText('m');
+  await expect(page.locator('#table')).toHaveClass('f-table');
+  await expect(page.getByRole('cell', { name: 'Support' })).toBeVisible();
+  await expect(page.locator('#loading')).toHaveClass('f-skeleton');
+  await expect(page.locator('#loading')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('#loading .f-skeleton__line')).toHaveCount(2);
+});
