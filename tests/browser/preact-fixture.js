@@ -9,6 +9,8 @@ import {
   Segment,
   Segmented,
   Skeleton,
+  Pagination,
+  DescriptionList,
   Table,
   Tooltip,
   Attachment,
@@ -418,6 +420,40 @@ function Tools() {
   </div>`;
 }
 
+/** A log: its entries' pages, as links or buttons, and an entry's details. */
+function Log() {
+  const [page, setPage] = useState(15);
+  return html`<div id="log">
+    <${DescriptionList} id="entry">
+      <div>
+        <dt>Date</dt>
+        <dd>Dec 13, 14:32:11</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>Sent</dd>
+      </div>
+    <//>
+    <${Pagination}
+      id="pages"
+      page=${page}
+      total=${300}
+      perPage=${10}
+      href=${target => `?page=${target}`}
+      onPage=${setPage}
+    />
+    <${Pagination}
+      id="short"
+      page=${1}
+      total=${25}
+      perPage=${10}
+      onPage=${() => {}}
+      messages=${{ label: 'Seiten', range: ':first-:last von :total', previous: 'Zurück', next: 'Weiter', page: 'Seite :page' }}
+    />
+    <${Pagination} id="one" page=${1} total=${8} perPage=${10} onPage=${() => {}} />
+  </div>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -444,6 +480,9 @@ window.fixture = {
   },
   mountTools() {
     render(html`<${Tools} />`, root);
+  },
+  mountLog() {
+    render(html`<${Log} />`, root);
   },
   unmount() {
     render(null, root);

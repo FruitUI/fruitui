@@ -426,6 +426,64 @@ test('a report draws its card, tooltip, segmented choice, table and skeleton wit
   await expect(page.locator('#loading .f-skeleton__line')).toHaveCount(2);
 });
 
+test('pagination shows the window of pages Laravel shows, as links or buttons', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountLog());
+  await expect(page.locator('#entry')).toHaveClass('f-description-list');
+  await expect(page.locator('#entry dt')).toHaveText(['Date', 'Status']);
+  const pages = page.getByRole('navigation', { name: 'Pagination' });
+  await expect(pages).toHaveClass('f-pagination');
+  await expect(pages.locator('> span')).toHaveText('141–150 of 300');
+  await expect(pages.locator('.f-pagination__controls > *')).toHaveText([
+    'Previous',
+    '1',
+    '2',
+    '...',
+    '12',
+    '13',
+    '14',
+    '15',
+    '16',
+    '17',
+    '18',
+    '...',
+    '29',
+    '30',
+    'Next',
+  ]);
+  await expect(pages.getByRole('link', { name: 'Page 15' })).toHaveAttribute('aria-current', 'page');
+  await expect(pages.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '?page=16');
+  // A plain click is the host's to handle; the address stays.
+  await pages.getByRole('link', { name: 'Next' }).click();
+  await expect(pages.locator('> span')).toHaveText('151–160 of 300');
+  expect(new URL(page.url()).search).toBe('');
+  await pages.getByRole('link', { name: 'Page 30' }).click();
+  await expect(pages.locator('.f-pagination__controls > *')).toHaveText([
+    'Previous',
+    '1',
+    '2',
+    '...',
+    '21',
+    '22',
+    '23',
+    '24',
+    '25',
+    '26',
+    '27',
+    '28',
+    '29',
+    '30',
+    'Next',
+  ]);
+  await expect(pages.getByRole('button', { name: 'Next' })).toBeDisabled();
+  // Buttons without links, in the host's words; one page is no pagination.
+  const short = page.getByRole('navigation', { name: 'Seiten' });
+  await expect(short.locator('> span')).toHaveText('1-10 von 25');
+  await expect(short.getByRole('button', { name: 'Zurück' })).toBeDisabled();
+  await expect(short.getByRole('button', { name: 'Seite 3' })).toHaveText('3');
+  await expect(short.getByRole('link')).toHaveCount(0);
+  await expect(page.locator('#one')).toHaveCount(0);
+});
+
 test('a copy button copies its value and a dialog opens and closes with its value', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate(() => window.fixture.mountTools());
