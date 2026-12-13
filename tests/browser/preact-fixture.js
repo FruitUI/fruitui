@@ -40,6 +40,8 @@ import {
   DateField,
   FormSection,
   Switch,
+  Notification,
+  NotificationGroup,
 } from '../../src/preact/index.js';
 import { Editor } from '../../src/preact/editor.js';
 
@@ -256,6 +258,29 @@ function Settings() {
   </form>`;
 }
 
+// Notifications as an application lists them: by day, the unread one with a badge.
+function Notifications() {
+  return html`<div id="notifications">
+    <${NotificationGroup} heading="Today">
+      <${Notification}
+        href="#conversation-12"
+        avatar=${html`<${Avatar}>SC<//>`}
+        meta="Any news? · 3h"
+        badge=""
+        slots=${{ badge: { class: 'f-badge--dot f-badge--accent', role: 'img', 'aria-label': 'Unread' } }}
+        onClick=${event => {
+          event.preventDefault();
+          log.push('open 12');
+        }}
+        ><strong>Sophie</strong> replied to #12<//
+      >
+    <//>
+    <${NotificationGroup} heading="Yesterday">
+      <${Notification} href="#export">Your export is ready<//>
+    <//>
+  </div>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -270,6 +295,9 @@ window.fixture = {
   },
   mountSettings() {
     render(html`<${Settings} />`, root);
+  },
+  mountNotifications() {
+    render(html`<${Notifications} />`, root);
   },
   unmount() {
     render(null, root);
@@ -303,6 +331,7 @@ window.fixture = {
       () => html`<${Combobox} search="remote" />`,
       () => html`<${DateField} type="month" />`,
       () => html`<${FormSection} title="Profile" level=${5} />`,
+      () => html`<${Notification}>Nowhere<//>`,
     ].map(element => {
       const scratch = document.createElement('div');
       try {

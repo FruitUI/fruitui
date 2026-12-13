@@ -65,6 +65,7 @@ test('rows are item links with the Blade markup', async ({ page }) => {
     'FruitUI Combobox search must be one of: local, server.',
     'FruitUI DateField type must be one of: date, datetime-local.',
     'FruitUI FormSection level must be one of: 2, 3, 4.',
+    'FruitUI Notification needs an href.',
   ]);
 });
 
@@ -334,4 +335,24 @@ test('a settings form draws its section, combobox, date and switch with the Blad
   await expect(section.locator('#hold-choice-description')).toHaveText('Never delete them');
   await toggle.check();
   await expect(toggle).toBeChecked();
+});
+
+test('notifications draw their groups and items with the Blade markup', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountNotifications());
+  const panel = page.locator('#notifications');
+  await expect(panel.locator('h3.f-notifications__heading')).toHaveText(['Today', 'Yesterday']);
+  const today = panel.getByRole('list', { name: 'Today' });
+  await expect(today).toHaveClass('f-notifications');
+  const item = today.locator('li.f-notifications__item');
+  await expect(item.locator('> .f-avatar')).toHaveText('SC');
+  const link = item.getByRole('link');
+  await expect(link).toHaveAttribute('href', '#conversation-12');
+  await expect(link.locator('strong')).toHaveText('Sophie');
+  await expect(link.locator('small')).toHaveText('Any news? · 3h');
+  // Read state is the application's, shown with the badge.
+  await expect(item.getByRole('img', { name: 'Unread' })).toHaveClass('f-badge f-badge--dot f-badge--accent');
+  await link.click();
+  expect(await page.evaluate(() => window.fixture.log)).toContain('open 12');
+  const other = panel.getByRole('list', { name: 'Yesterday' }).locator('li');
+  await expect(other.locator('.f-badge, small, .f-avatar')).toHaveCount(0);
 });
