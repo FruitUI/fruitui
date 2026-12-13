@@ -66,6 +66,7 @@ test('rows are item links with the Blade markup', async ({ page }) => {
     'FruitUI DateField type must be one of: date, datetime-local.',
     'FruitUI FormSection level must be one of: 2, 3, 4.',
     'FruitUI Notification needs an href.',
+    'FruitUI Autocomplete trigger must be one or two punctuation characters, such as @ or :.',
   ]);
 });
 
@@ -355,4 +356,41 @@ test('notifications draw their groups and items with the Blade markup', async ({
   expect(await page.evaluate(() => window.fixture.log)).toContain('open 12');
   const other = panel.getByRole('list', { name: 'Yesterday' }).locator('li');
   await expect(other.locator('.f-badge, small, .f-avatar')).toHaveCount(0);
+});
+
+test('a room keeps its place in a bounded window, completes mentions and lists its files as chips', async ({
+  page,
+}) => {
+  await page.evaluate(() => window.fixture.mountRoom());
+  const history = page.getByRole('region', { name: 'Team Chat' });
+  // The host reaches the history's methods: older messages come in above what is read.
+  await history.evaluate(element => element.scrollTo({ top: 0 }));
+  await expect(page.locator('#room-20')).toBeInViewport();
+  const before = await page.locator('#room-20').evaluate(element => element.getBoundingClientRect().top);
+  await page.locator('#older').click();
+  await expect(page.locator('#room-10')).toHaveCount(1);
+  await expect
+    .poll(async () =>
+      Math.abs((await page.locator('#room-20').evaluate(element => element.getBoundingClientRect().top)) - before),
+    )
+    .toBeLessThan(1);
+  await page.evaluate(() => window.fixture.room.history.current.jumpToLatest({ smooth: false }));
+  await expect(page.locator('#room-39')).toBeInViewport();
+
+  // A mention: @ suggests teammates, a choice goes into the text the application holds.
+  const field = page.locator('#room-body');
+  await field.fill('Ask @B');
+  const suggestions = page.getByRole('listbox', { name: 'Teammates' });
+  await expect(suggestions.getByRole('option')).toHaveText([/^Bob Ray/]);
+  await field.press('Enter');
+  await expect(field).toHaveValue('Ask @Bob ');
+  expect(await page.evaluate(() => window.fixture.room.body())).toBe('Ask @Bob ');
+
+  // Files as chips, each with its remove button.
+  const chips = page.locator('#room-composer .f-chip');
+  await expect(chips).toHaveCount(3);
+  await expect(chips.first().locator('> span')).toHaveText('notes.txt');
+  await page.getByRole('button', { name: 'Remove notes.txt' }).click();
+  await expect(chips).toHaveCount(2);
+  await expect(chips.last().locator('button')).toHaveCount(0);
 });

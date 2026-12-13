@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { html } from 'htm/preact';
 import {
   Alert,
@@ -42,6 +42,8 @@ import {
   Switch,
   Notification,
   NotificationGroup,
+  Autocomplete,
+  Chip,
 } from '../../src/preact/index.js';
 import { Editor } from '../../src/preact/editor.js';
 
@@ -281,6 +283,59 @@ function Notifications() {
   </div>`;
 }
 
+// A team's chat as an application draws it: a bounded window of messages, a mention, files to send.
+function Room() {
+  const history = useRef(null);
+  const [first, setFirst] = useState(20);
+  const [body, setBody] = useState('');
+  const [files, setFiles] = useState(['notes.txt', 'plan.pdf']);
+  window.fixture.room = { history, body: () => body };
+  return html`<div style="height: 360px; display: flex; flex-direction: column" class="f-pane f-pane--column">
+    <${History} label="Team Chat" handle=${history} id="room">
+      <button type="button" id="older" onClick=${() => history.current.preservePosition(() => setFirst(first - 10))}>
+        Older
+      </button>
+      <${Thread} density="compact" aria-label="Today">
+        ${Array.from({ length: 40 - first }, (_, i) => first + i).map(
+          number =>
+            html`<li key=${number} data-fruit-history-anchor=${number}>
+              <${Message} author="Ann" time="09:00" id=${`room-${number}`} tabindex="-1">Message ${number}<//>
+            </li>`,
+        )}
+      <//>
+    <//>
+    <${ComposerForm} id="room-composer" onSubmit=${event => event.preventDefault()}>
+      <ul>
+        ${files.map(
+          name =>
+            html`<li key=${name}>
+              <${Chip}
+                remove=${`Remove ${name}`}
+                slots=${{ remove: { onClick: () => setFiles(files.filter(file => file !== name)) } }}
+                >${name}<//
+              >
+            </li>`,
+        )}
+      </ul>
+      <${Chip}>Read only<//>
+      <${Autocomplete}
+        trigger="@"
+        options=${html`<option value="@Bob">Bob Ray</option>
+          <option value="@Cat">Cat Lim</option>`}
+        messages=${{ label: 'Teammates' }}
+      >
+        <textarea
+          id="room-body"
+          class="f-input"
+          aria-label="Message the team"
+          value=${body}
+          onInput=${event => setBody(event.target.value)}
+        ></textarea>
+      <//>
+    <//>
+  </div>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -298,6 +353,9 @@ window.fixture = {
   },
   mountNotifications() {
     render(html`<${Notifications} />`, root);
+  },
+  mountRoom() {
+    render(html`<${Room} />`, root);
   },
   unmount() {
     render(null, root);
@@ -332,6 +390,7 @@ window.fixture = {
       () => html`<${DateField} type="month" />`,
       () => html`<${FormSection} title="Profile" level=${5} />`,
       () => html`<${Notification}>Nowhere<//>`,
+      () => html`<${Autocomplete} trigger="at"><input /><//>`,
     ].map(element => {
       const scratch = document.createElement('div');
       try {
