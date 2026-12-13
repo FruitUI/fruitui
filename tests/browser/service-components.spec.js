@@ -679,6 +679,14 @@ test('a panel that would cross the window’s edge lines up with its trigger’s
   await expect(panel).toBeVisible();
   expect(Math.abs((await left(panel)) - (await left(bell)))).toBeLessThan(1);
   expect(await right(panel)).toBeLessThan(800);
+  // Content that comes after it opens (fetched) grows it upward: it stays above its trigger.
+  const top = locator => locator.evaluate(element => element.getBoundingClientRect().top);
+  const bottom = locator => locator.evaluate(element => element.getBoundingClientRect().bottom);
+  await panel.evaluate(element => {
+    element.innerHTML = '<p style="height:300px;margin:0">Today</p>';
+  });
+  await expect.poll(async () => (await top(bell)) - (await bottom(panel))).toBeGreaterThanOrEqual(0);
+  expect((await top(bell)) - (await bottom(panel))).toBeLessThan(10);
   await page.keyboard.press('Escape');
 
   const account = probe.getByRole('button', { name: 'Me' });

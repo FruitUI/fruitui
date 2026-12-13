@@ -196,16 +196,16 @@ function f(e, t, { stretch: n = !1, above: r = !1, point: i = null, start: a = !
 		e.style.maxHeight = `${Math.max(40, S)}px`;
 		let C = e.getBoundingClientRect().height;
 		e.style.left = `${Math.max(u + 8, Math.min(v, u + p - h.width - 8))}px`, e.style.top = `${Math.max(f + 8, Math.min(x ? s.top - C - 4 : s.bottom + 4, f + m - C - 8))}px`;
-	}, u = () => {
-		c = !0, o && (e.popover = "manual"), o && !e.matches(":popover-open") && e.showPopover(), l();
-	}, f = () => {
-		c = !1, o && e.matches(":popover-open") && e.hidePopover();
+	}, u = typeof ResizeObserver == "function" ? new ResizeObserver(() => l()) : null, f = () => {
+		c = !0, o && (e.popover = "manual"), o && !e.matches(":popover-open") && e.showPopover(), l(), u?.observe(e);
+	}, p = () => {
+		c = !1, u?.disconnect(), o && e.matches(":popover-open") && e.hidePopover();
 	};
 	return window.addEventListener("resize", l), document.addEventListener("scroll", l, !0), window.visualViewport?.addEventListener("resize", l), window.visualViewport?.addEventListener("scroll", l), {
-		show: u,
-		hide: f,
+		show: f,
+		hide: p,
 		destroy() {
-			f(), window.removeEventListener("resize", l), document.removeEventListener("scroll", l, !0), window.visualViewport?.removeEventListener("resize", l), window.visualViewport?.removeEventListener("scroll", l), o && e.removeAttribute("popover"), s === null ? e.removeAttribute("style") : e.setAttribute("style", s);
+			p(), window.removeEventListener("resize", l), document.removeEventListener("scroll", l, !0), window.visualViewport?.removeEventListener("resize", l), window.visualViewport?.removeEventListener("scroll", l), o && e.removeAttribute("popover"), s === null ? e.removeAttribute("style") : e.setAttribute("style", s);
 		}
 	};
 }
