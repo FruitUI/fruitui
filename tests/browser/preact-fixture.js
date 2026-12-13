@@ -11,6 +11,7 @@ import {
   Skeleton,
   Pagination,
   DescriptionList,
+  AccentPicker,
   Table,
   Tooltip,
   Attachment,
@@ -267,7 +268,22 @@ function Settings() {
       <//>
       <${Switch} id="hold" name="hold" description="Never delete them">Legal Hold<//>
     <//>
+    <${AccentChoice} />
   </form>`;
+}
+
+/** An accent as an application keeps it: chosen, then shown. */
+function AccentChoice() {
+  const [accent, setAccent] = useState('green');
+  return html`<${AccentPicker}
+    id="accent"
+    value=${accent}
+    onChange=${chosen => {
+      log.push(`accent ${chosen}`);
+      setAccent(chosen);
+    }}
+    messages=${{ label: 'Akzentfarbe', green: 'Grün' }}
+  />`;
 }
 
 // Notifications as an application lists them: by day, the unread one with a badge.
@@ -491,6 +507,7 @@ window.fixture = {
   refusals() {
     return [
       () => html`<${Button} variant="loud">Go<//>`,
+      () => html`<${AccentPicker} value="teal" />`,
       () => html`<${Badge} tone="loud">New<//>`,
       () => html`<${ItemLink} title="No href" />`,
       () => html`<${ItemLink} href="#" mark="green" title="No mark label" />`,

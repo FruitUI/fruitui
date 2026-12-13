@@ -40,6 +40,7 @@ test('rows are item links with the Blade markup', async ({ page }) => {
   await expect(checkbox).toHaveAttribute('role', 'checkbox');
   expect(await page.evaluate(() => window.fixture.refusals())).toEqual([
     'FruitUI Button variant must be one of: default, primary, danger, ghost.',
+    'FruitUI AccentPicker value must be one of: blue, purple, pink, red, orange, yellow, green, graphite.',
     'FruitUI Badge tone must be one of: neutral, accent, success, warning, danger.',
     'FruitUI ItemLink needs an href.',
     'FruitUI mark needs a markLabel naming it, such as the mailbox, so color is never the only cue.',
@@ -336,6 +337,15 @@ test('a settings form draws its section, combobox, date and switch with the Blad
   await expect(section.locator('#hold-choice-description')).toHaveText('Never delete them');
   await toggle.check();
   await expect(toggle).toBeChecked();
+  // The accents are native radios named by their color; the host keeps the one chosen.
+  const accents = page.getByRole('radiogroup', { name: 'Akzentfarbe' });
+  await expect(accents).toHaveClass('f-accent-picker');
+  await expect(accents.getByRole('radio')).toHaveCount(8);
+  await expect(accents.getByRole('radio', { name: 'Grün' })).toBeChecked();
+  await expect(accents.locator('label').nth(6)).toHaveAttribute('data-fruit-accent', 'green');
+  await accents.getByRole('radio', { name: 'Purple' }).check();
+  await expect(accents.getByRole('radio', { name: 'Purple' })).toBeChecked();
+  expect(await page.evaluate(() => window.fixture.log)).toContain('accent purple');
 });
 
 test('notifications draw their groups and items with the Blade markup', async ({ page }) => {
