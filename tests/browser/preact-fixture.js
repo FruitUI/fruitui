@@ -29,7 +29,15 @@ import {
   MenuRadio,
   MenuSeparator,
   SelectionBar,
+  Composer as ComposerForm,
+  Field,
+  FloatingDisclosure,
+  Search,
+  Select,
+  Suggestion,
+  TokenField,
 } from '../../src/preact/index.js';
+import { Editor } from '../../src/preact/editor.js';
 
 // A list as an application draws it with the Preact components (tests/browser/preact.spec.js).
 const log = [];
@@ -152,6 +160,73 @@ function Conversation() {
   </div>`;
 }
 
+// A reply form as an application draws it: recipients, a status, the editor, a picker and a draft.
+function Composer() {
+  const [drafted, setDrafted] = useState(false);
+  return html`<${ComposerForm}
+    placement="top"
+    id="composer"
+    onSubmit=${event => {
+      event.preventDefault();
+      log.push(`send ${new FormData(event.target).get('to').replaceAll('\n', ',')}`);
+    }}
+  >
+    <${Field} label="To" for="to" layout="inline" description="The customer's addresses">
+      <${TokenField}
+        id="to"
+        name="to"
+        value="ann@example.com"
+        options=${html`<option value="bob@example.com">Bob Stone</option>`}
+        messages=${{ placeholder: 'Add a recipient' }}
+        onInput=${event => log.push(`to ${event.target.value.replaceAll('\n', ',')}`)}
+      />
+    <//>
+    <${Field} label="Status" for="status" layout="inline" error="Pick a status">
+      <${Select} id="status" name="status" controlSize="small"
+        ><option>Active</option>
+        <option>Closed</option><//
+      >
+    <//>
+    <${Editor}
+      id="body"
+      name="body"
+      value="<p>Hello</p>"
+      formats=${['bold', 'italic', 'link']}
+      placeholder="Write a reply"
+      extras=${html`<${Button} variant="ghost" class="f-button--icon" aria-label="Attach Files">+<//>`}
+      onInput=${event => log.push(`body ${event.target.value}`)}
+    />
+    <${Editor} id="chat" layout="inline" enter="submit" formats=${[]} aria-label="Chat message" />
+    <${FloatingDisclosure}
+      trigger="Saved Replies"
+      triggerProps=${{ class: 'f-button f-button--ghost' }}
+      placement="above"
+      id="saved"
+    >
+      <${Search} label="Search Saved Replies" id="saved-search" />
+      <button type="button" class="f-button" onClick=${() => setDrafted(true)}>Draft a Reply</button>
+    <//>
+    ${
+      drafted &&
+      html`<${Suggestion}
+        title="AI Draft"
+        meta="English"
+        dismiss=${html`<${Button} variant="ghost" aria-label="Dismiss">×<//>`}
+        status="Checked against the knowledge base"
+        statusTone="warning"
+        translation="Hallo, je bestelling is onderweg."
+        translationLang="nl"
+        translationLabel="Translation to Dutch"
+        actions=${html`<${Button}>Use Draft<//>`}
+        details=${html`<p>Sources: Shipping times</p>`}
+        slots=${{ actions: { class: 'draft-actions' } }}
+        id="draft"
+        ><p>Hello, your order is on its way.</p><//
+      >`
+    }
+  <//>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -160,6 +235,9 @@ window.fixture = {
   },
   mountConversation() {
     render(html`<${Conversation} />`, root);
+  },
+  mountComposer() {
+    render(html`<${Composer} />`, root);
   },
   unmount() {
     render(null, root);
@@ -182,6 +260,14 @@ window.fixture = {
       () => html`<${Attachment} href="#" thumbnail="img" leading="icon">Both<//>`,
       () => html`<${Alert} tone="loud">Loud<//>`,
       () => html`<${Thread} density="tight" />`,
+      () => html`<${ComposerForm} placement="side" />`,
+      () => html`<${Field} label="To" layout="grid" />`,
+      () => html`<${Select} controlSize="large" />`,
+      () => html`<${TokenField} search="remote" />`,
+      () => html`<${FloatingDisclosure} trigger="Open" placement="left" />`,
+      () => html`<${Suggestion} title="Draft" statusTone="success" />`,
+      () => html`<${Editor} mode="html" />`,
+      () => html`<${Editor} formats="bold" />`,
     ].map(element => {
       const scratch = document.createElement('div');
       try {

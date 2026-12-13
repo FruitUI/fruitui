@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/preact-fixture', route =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><html lang="en" class="fruit-ui"><head><link rel="stylesheet" href="/src/fruitui.css"></head>
+      body: `<!doctype html><html lang="en" class="fruit-ui"><head><link rel="stylesheet" href="/src/fruitui.css"><link rel="stylesheet" href="/src/editor.css"></head>
         <body><div id="root"></div><script type="module" src="/tests/browser/preact-fixture.js"></script></body></html>`,
     }),
   );
@@ -54,6 +54,14 @@ test('rows are item links with the Blade markup', async ({ page }) => {
     'FruitUI attachment thumbnail replaces the leading and trailing slots; put commands in the actions slot.',
     'FruitUI Alert tone must be one of: info, success, warning, danger.',
     'FruitUI Thread density must be one of: comfortable, compact.',
+    'FruitUI Composer placement must be one of: bottom, top.',
+    'FruitUI Field layout must be one of: stacked, row, inline.',
+    'FruitUI Select controlSize must be one of: regular, small.',
+    'FruitUI TokenField search must be one of: local, server.',
+    'FruitUI FloatingDisclosure placement must be one of: below, above.',
+    'FruitUI Suggestion statusTone must be one of: neutral, working, warning, danger.',
+    'FruitUI Editor mode must be one of: rich, markdown.',
+    'FruitUI Editor formats is a list, or null for all.',
   ]);
 });
 
@@ -210,4 +218,84 @@ test('behaviours end with their components', async ({ page }) => {
   await page.getByRole('list', { name: 'Conversations' }).locator('li').nth(1).locator('a').click({ button: 'right' });
   await expect(page.getByRole('menu', { name: 'Row Actions' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('a reply form draws its fields, tokens and editors with the Blade markup', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountComposer());
+  const form = page.locator('#composer');
+  await expect(form).toHaveClass('f-composer f-composer--top');
+  const to = form.locator('.f-field').nth(0);
+  await expect(to).toHaveClass('f-field f-field--inline');
+  await expect(to.locator('.f-help')).toHaveAttribute('id', 'to-description');
+  await expect(form.locator('.f-error')).toHaveAttribute('id', 'status-error');
+  await expect(form.locator('#status')).toHaveClass('f-input f-input--small');
+  // The token field shows its first value as a token and adds what the user types.
+  const tokens = to.locator('.f-token-field');
+  await expect(tokens.locator('textarea')).toBeHidden();
+  await expect(tokens.locator('.f-chip')).toHaveText(['ann@example.com']);
+  const entry = tokens.getByPlaceholder('Add a recipient');
+  await entry.fill('bob@example.com');
+  await entry.press('Enter');
+  await expect(tokens.locator('.f-chip')).toHaveText(['ann@example.com', 'bob@example.com']);
+  await expect(tokens.locator('textarea')).toHaveValue('ann@example.com\nbob@example.com');
+  expect(await page.evaluate(() => window.fixture.log)).toContain('to ann@example.com,bob@example.com');
+  // The editor starts with its value, offers only its formats, and writes back to its textarea.
+  const editor = form.locator('.f-editor').nth(0);
+  await expect(editor).toHaveAttribute('data-fruit-formats', 'bold italic link');
+  await expect(editor.locator('textarea#body')).toBeHidden();
+  const surface = editor.locator('.f-editor__surface > .tiptap');
+  await expect(surface).toHaveText('Hello');
+  expect(
+    await editor
+      .locator('.f-editor__toolbar > button')
+      .evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))),
+  ).toEqual(['Bold', 'Italic', 'Link', 'Remove Formatting', 'Undo', 'Redo', 'Attach Files']);
+  await surface.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' there');
+  await expect(editor.locator('textarea')).toHaveValue('<p>Hello there</p>');
+  expect(await page.evaluate(() => window.fixture.log)).toContain('body <p>Hello there</p>');
+  // Content requests from the application, as for a saved reply.
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('fruit-editor-set', { detail: { target: 'body', html: '<p>Thanks</p>' } })),
+  );
+  await expect(editor.locator('textarea')).toHaveValue('<p>Thanks</p>');
+  // A chat's field without formats: no formatting button, Enter sends its form.
+  const chat = form.locator('.f-editor--inline');
+  await expect(chat.locator('[data-fruit-formatting]')).toHaveCount(0);
+  await expect(chat.locator('textarea')).toHaveAttribute('aria-label', 'Chat message');
+  await chat.locator('.tiptap').click();
+  await page.keyboard.type('Hi');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.fixture.log)).toContain('send ann@example.com,bob@example.com');
+});
+
+test('a floating disclosure opens its panel, and a suggestion draws its parts', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountComposer());
+  const saved = page.locator('#saved');
+  await expect(saved).toHaveClass('f-floating-disclosure f-floating-disclosure--above');
+  const trigger = saved.locator('summary');
+  await expect(trigger).toHaveClass('f-button f-button--ghost');
+  await trigger.click();
+  await expect(saved.getByRole('searchbox', { name: 'Search Saved Replies' })).toBeVisible();
+  await expect(saved.locator('.f-search > input')).toHaveClass('f-input');
+  await page.keyboard.press('Escape');
+  await expect(saved).not.toHaveAttribute('open', '');
+  await trigger.click();
+  await saved.getByRole('button', { name: 'Draft a Reply' }).click();
+  const draft = page.getByRole('region', { name: 'AI Draft' });
+  await expect(draft).toHaveClass('f-suggestion');
+  expect(await draft.evaluate(element => [...element.children].map(child => child.className))).toEqual([
+    'f-suggestion__header',
+    'f-suggestion__status',
+    'f-skeleton f-suggestion__placeholder',
+    'f-suggestion__body f-prose',
+    'f-suggestion__translation',
+    'f-suggestion__actions draft-actions',
+    'f-suggestion__details',
+  ]);
+  await expect(draft.locator('.f-suggestion__status')).toHaveAttribute('data-tone', 'warning');
+  await expect(draft.locator('.f-suggestion__translation')).toHaveAttribute('lang', 'nl');
+  await expect(draft.getByRole('group', { name: 'Actions' })).toContainText('Use Draft');
+  await expect(draft.locator('.f-suggestion__body')).toHaveText('Hello, your order is on its way.');
 });

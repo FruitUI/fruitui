@@ -50,6 +50,8 @@ for (const [name, module, global] of [
   // The Preact components: an ES module only, with Preact and htm left to the host (its import map or
   // bundler), so the page has one Preact.
   ['preact', 'src/preact/index.js', null],
+  // The Preact editor, apart as it brings TipTap: a page loads it when it shows an editor.
+  ['preact-editor', 'src/preact/editor.js', null],
 ]) {
   for (const [format, entry] of [
     ['es', module],
@@ -65,8 +67,8 @@ for (const [name, module, global] of [
         emptyOutDir: false,
         target: 'es2022',
         rolldownOptions: {
-          external: name === 'preact' ? ['preact', 'preact/hooks', 'htm/preact'] : [],
-          output: { exports: name === 'alpine' || name === 'preact' ? 'named' : 'auto' },
+          external: name.startsWith('preact') ? ['preact', 'preact/hooks', 'htm/preact'] : [],
+          output: { exports: name === 'alpine' || name.startsWith('preact') ? 'named' : 'auto' },
         },
         lib: {
           entry: resolve(entry),

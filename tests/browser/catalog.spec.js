@@ -25,7 +25,11 @@ test('every public CSS family and Blade adapter is registered in the catalog', (
 });
 
 test('every Preact component is registered in the catalog with its Blade adapter', async () => {
-  const exported = Object.keys(await import('../../src/preact/index.js'))
+  // The editor is a module of its own, as it brings TipTap.
+  const exported = [
+    ...Object.keys(await import('../../src/preact/index.js')),
+    ...Object.keys(await import('../../src/preact/editor.js')),
+  ]
     .filter(name => /^[A-Z]/.test(name))
     .sort();
   expect(catalog.flatMap(entry => entry.preact ?? []).sort(), 'Every Preact component needs a catalog entry').toEqual(
