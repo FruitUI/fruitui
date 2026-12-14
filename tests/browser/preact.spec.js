@@ -68,6 +68,11 @@ test('rows are item links with the Blade markup', async ({ page }) => {
     'FruitUI FormSection level must be one of: 2, 3, 4.',
     'FruitUI Notification needs an href.',
     'FruitUI Autocomplete trigger must be one or two punctuation characters, such as @ or :.',
+    'FruitUI Workspace frame must be one of: card, fill.',
+    'FruitUI Splitter needs aria-label or aria-labelledby.',
+    'FruitUI splitter requires pane/flexible IDs, a --f- variable, positive bounds and start/end edge.',
+    'FruitUI DrilldownColumn requires a title that names its level.',
+    'FruitUI BackLink needs an href.',
   ]);
 });
 
@@ -519,4 +524,37 @@ test('a copy button copies its value and a dialog opens and closes with its valu
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#closed')).toHaveText('dismissed');
+});
+
+test('a workspace draws its panes, splitter and drill-down with the Blade markup', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountFrame());
+  const frame = page.getByRole('region', { name: 'Settings' });
+  await expect(frame).toHaveClass('f-workspace');
+  await expect(page.locator('#window')).toHaveClass('f-workspace f-workspace--fill');
+  // The splitter runs its behaviour: its value, read in the host's words, and the keyboard.
+  const splitter = page.getByRole('separator', { name: 'Navigation' });
+  await expect(splitter).toHaveClass('f-splitter');
+  await expect(splitter).toHaveAttribute('data-ready', '');
+  await expect(splitter).toHaveAttribute('aria-controls', 'window-sidebar');
+  await expect(splitter).toHaveAttribute('aria-valuemin', '180');
+  const before = Number(await splitter.getAttribute('aria-valuenow'));
+  await splitter.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(splitter).toHaveAttribute('aria-valuenow', String(before + 8));
+  await expect(splitter).toHaveAttribute('aria-valuetext', `${before + 8} Pixel`);
+  // The levels: the sidebar, then a level opened from its row, titled for focus.
+  const levels = page.locator('#levels');
+  await expect(levels).toHaveClass('f-drilldown');
+  const about = levels.locator('section').first();
+  await expect(about).toHaveClass('f-drilldown__column f-drilldown__column--optional');
+  await expect(about).toHaveAttribute('aria-labelledby', 'f-level-uber-uns-title');
+  await expect(about.locator('.f-drilldown__actions button')).toHaveText('Edit');
+  await levels.getByRole('link', { name: 'General' }).click();
+  const general = page.getByRole('region', { name: 'General' });
+  await expect(general).toHaveClass('f-drilldown__column');
+  await expect(general.locator('h2')).toHaveAttribute('id', 'general-title');
+  await expect(general.locator('h2')).toHaveAttribute('tabindex', '-1');
+  await expect(general.locator('.f-drilldown__header a')).toHaveClass('f-button f-button--ghost f-back');
+  await expect(general.locator('.f-drilldown__header a')).toHaveAttribute('href', '#frame-sidebar');
+  await expect(general.locator('.f-pane__scroll')).toHaveText('Company Name');
 });

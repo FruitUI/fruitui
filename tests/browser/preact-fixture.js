@@ -55,6 +55,11 @@ import {
   NotificationGroup,
   Autocomplete,
   Chip,
+  BackLink,
+  Drilldown,
+  DrilldownColumn,
+  Splitter,
+  Workspace,
 } from '../../src/preact/index.js';
 import { Editor } from '../../src/preact/editor.js';
 
@@ -470,6 +475,54 @@ function Log() {
   </div>`;
 }
 
+// An app's window as a script draws it: a sidebar with its splitter, then settings drilling down.
+function Frame() {
+  const [open, setOpen] = useState(false);
+  const choose = event => {
+    event.preventDefault();
+    setOpen(true);
+  };
+  return html`<${Workspace} frame="card" id="frame" aria-label="Settings" style="--f-workspace-height: 30rem">
+      <${Drilldown} id="levels">
+        <nav class="f-sidebar f-drilldown__column" id="frame-sidebar" aria-label="Navigation">
+          <a href="#general" class="f-sidebar__item" aria-current=${open ? 'page' : undefined} onClick=${choose}
+            ><span class="f-sidebar__identity">General</span></a
+          >
+        </nav>
+        ${
+          open &&
+          html`<${DrilldownColumn}
+            title="General"
+            id="general"
+            back=${html`<${BackLink} href="#frame-sidebar">Settings<//>`}
+          >
+            <p>Company Name</p>
+          <//>`
+        }
+        <${DrilldownColumn} title="Über uns" optional actions=${html`<${Button} size="small">Edit<//>`}>About<//>
+      <//>
+    <//>
+    <${Workspace}
+      frame="fill"
+      id="window"
+      aria-label="Mail"
+      style="--f-workspace-height: 20rem; --f-workspace-columns: var(--f-sidebar-width, 220px) minmax(0, 1fr)"
+    >
+      <nav class="f-pane" id="window-sidebar" aria-label="Mailboxes">Inbox</nav>
+      <main class="f-pane" id="window-content">Messages</main>
+      <${Splitter}
+        pane="window-sidebar"
+        flexible="window-content"
+        variable="--f-sidebar-width"
+        min=${180}
+        max=${300}
+        reserve=${200}
+        valueText="{count} Pixel"
+        aria-label="Navigation"
+      />
+    <//>`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -499,6 +552,9 @@ window.fixture = {
   },
   mountLog() {
     render(html`<${Log} />`, root);
+  },
+  mountFrame() {
+    render(html`<${Frame} />`, root);
   },
   unmount() {
     render(null, root);
@@ -535,6 +591,11 @@ window.fixture = {
       () => html`<${FormSection} title="Profile" level=${5} />`,
       () => html`<${Notification}>Nowhere<//>`,
       () => html`<${Autocomplete} trigger="at"><input /><//>`,
+      () => html`<${Workspace} frame="window" />`,
+      () => html`<${Splitter} pane="a" flexible="b" variable="--f-a-width" />`,
+      () => html`<${Splitter} pane="a" flexible="a" variable="--f-a-width" aria-label="Same" />`,
+      () => html`<${DrilldownColumn} title=" " />`,
+      () => html`<${BackLink}>Back<//>`,
     ].map(element => {
       const scratch = document.createElement('div');
       try {
