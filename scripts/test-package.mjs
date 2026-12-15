@@ -27,6 +27,7 @@ try {
     'build/livewire.global.js',
     'build/standalone.global.js',
     'build/preact.js',
+    'build/preact.global.js',
     'build/preact-editor.js',
     'src/js/livewire.js',
     'src/preact/index.js',

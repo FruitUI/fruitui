@@ -41,15 +41,21 @@ for (const [name, file] of Object.entries({
 // editor's global file registers itself too, so pages without a bundler only add a script tag.
 // standalone brings Alpine itself, for a page with neither Livewire nor a bundler: a global file only.
 // The Alpine builds expose the same helpers as window.FruitUI for code outside Alpine.
-const globals = { alpine: 'FruitUI', editor: 'FruitEditor', livewire: 'FruitUI', standalone: 'FruitUI' };
+const globals = {
+  alpine: 'FruitUI',
+  editor: 'FruitEditor',
+  livewire: 'FruitUI',
+  standalone: 'FruitUI',
+  preact: 'FruitUI',
+};
 for (const [name, module, global] of [
   ['alpine', 'src/js/alpine.js', 'src/js/alpine.js'],
   ['editor', 'src/js/editor.js', 'src/js/editor-global.js'],
   ['livewire', 'src/js/livewire.js', 'src/js/livewire.js'],
   ['standalone', null, 'src/js/standalone.js'],
-  // The Preact components: an ES module only, with Preact and htm left to the host (its import map or
-  // bundler), so the page has one Preact.
-  ['preact', 'src/preact/index.js', null],
+  // The Preact components: an ES module with Preact and htm left to the host (its import map or
+  // bundler), so the page has one Preact; and a global file that brings them.
+  ['preact', 'src/preact/index.js', 'src/preact/standalone.js'],
   // The Preact editor, apart as it brings TipTap: a page loads it when it shows an editor.
   ['preact-editor', 'src/preact/editor.js', null],
 ]) {
@@ -67,7 +73,7 @@ for (const [name, module, global] of [
         emptyOutDir: false,
         target: 'es2022',
         rolldownOptions: {
-          external: name.startsWith('preact') ? ['preact', 'preact/hooks', 'htm/preact'] : [],
+          external: name.startsWith('preact') && format === 'es' ? ['preact', 'preact/hooks', 'htm/preact'] : [],
           output: { exports: name === 'alpine' || name.startsWith('preact') ? 'named' : 'auto' },
         },
         lib: {
