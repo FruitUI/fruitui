@@ -563,7 +563,11 @@ test('the first levels of a drill-down that starts busy leave focus alone', asyn
       },
       [root, title, busy],
     );
-  const settled = () => page.evaluate(() => new Promise(done => setTimeout(done, 100)));
+  // Drawn: the drill-down follows a change in the next frame, which a busy WebKit can take a while to give.
+  const settled = () =>
+    page.evaluate(
+      () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
+    );
   await page.evaluate(() => {
     document.activeElement?.blur();
     document
