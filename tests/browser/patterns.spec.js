@@ -169,6 +169,8 @@ test('a toast action sent with a message closes the toast and runs once', async 
       { message, action },
     );
   const toaster = page.locator('.f-toast');
+  // Its own message shows: it listens.
+  await expect(toaster).toBeVisible();
 
   await send('Conversation closed.', 'count');
   await expect(toaster).toContainText('Conversation closed.');

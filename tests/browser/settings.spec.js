@@ -563,11 +563,13 @@ test('the first levels of a drill-down that starts busy leave focus alone', asyn
       },
       [root, title, busy],
     );
-  // Drawn: the drill-down follows a change in the next frame, which a busy WebKit can take a while to give.
+  // The drill-down follows a change in the next frame.
   const settled = () =>
     page.evaluate(
       () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
     );
+  // The page's own drill-down first: it focuses its title once it's drawn.
+  await expect(page.locator('#settings-page-heading')).toBeFocused();
   await page.evaluate(() => {
     document.activeElement?.blur();
     document
