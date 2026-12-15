@@ -60,6 +60,13 @@ import {
   DrilldownColumn,
   Splitter,
   Workspace,
+  Confirmer,
+  RemoteDialog,
+  Toaster,
+  confirm,
+  dialog,
+  listen,
+  toast,
 } from '../../src/preact/index.js';
 import { Editor } from '../../src/preact/editor.js';
 
@@ -523,6 +530,23 @@ function Frame() {
     <//>`;
 }
 
+// A window's outlets, without Alpine: toasts, questions and dialogs, in the host's words.
+function Outlets() {
+  const [busy, setBusy] = useState(false);
+  return html`<${Button}
+      id="busy"
+      aria-busy=${busy ? 'true' : undefined}
+      onClick=${() => {
+        log.push('clicked');
+        setBusy(true);
+      }}
+      >Save<//
+    >
+    <${Toaster} id="toaster" message="Welcome" tone="success" />
+    <${Confirmer} confirmLabel="Ja" cancelLabel="Abbrechen" />
+    <${RemoteDialog} closeLabel="Schließen" />`;
+}
+
 const root = document.getElementById('root');
 window.fixture = {
   log,
@@ -553,6 +577,14 @@ window.fixture = {
   mountLog() {
     render(html`<${Log} />`, root);
   },
+  mountOutlets() {
+    listen();
+    listen();
+    render(html`<${Outlets} />`, root);
+  },
+  toast,
+  confirm,
+  dialog,
   mountFrame() {
     render(html`<${Frame} />`, root);
   },

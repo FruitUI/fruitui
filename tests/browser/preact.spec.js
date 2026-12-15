@@ -558,3 +558,49 @@ test('a workspace draws its panes, splitter and drill-down with the Blade markup
   await expect(general.locator('.f-drilldown__header a')).toHaveAttribute('href', '#frame-sidebar');
   await expect(general.locator('.f-pane__scroll')).toHaveText('Company Name');
 });
+
+test('toasts, questions and dialogs show in their outlets without Alpine', async ({ page }) => {
+  await page.evaluate(() => window.fixture.mountOutlets());
+  expect(await page.evaluate(() => 'Alpine' in window)).toBe(false);
+  // The one the page opened with, then others in its place, with an action.
+  const toaster = page.locator('#toaster');
+  await expect(toaster).toHaveClass('f-toast');
+  await expect(toaster).toHaveText('Welcome');
+  await expect(toaster).toHaveAttribute('data-tone', 'success');
+  expect(await toaster.evaluate(element => element.matches(':popover-open'))).toBe(true);
+  await expect(toaster.locator('.f-toast__action')).toBeHidden();
+  await page.evaluate(() =>
+    window.fixture.toast('Deleted', {
+      tone: 'danger',
+      action: { label: 'Undo', run: () => window.fixture.log.push('undone') },
+    }),
+  );
+  await expect(toaster.locator('> span')).toHaveText('Deleted');
+  await expect(toaster).toHaveAttribute('aria-live', 'assertive');
+  await toaster.getByRole('button', { name: 'Undo' }).click();
+  await expect(toaster).toBeHidden();
+  // Questions, one at a time, in the host's words unless they bring their own.
+  await page.evaluate(() => {
+    const ask = request => window.fixture.confirm(request).then(answer => window.fixture.log.push(answer));
+    ask({ title: 'Delete it?', message: 'It can’t be undone.', confirm: 'Delete', tone: 'danger' });
+    ask({ title: 'Send it?' });
+  });
+  const question = page.getByRole('alertdialog');
+  await expect(question).toHaveAccessibleName('Delete it?');
+  await expect(question.locator('.f-confirm__message')).toHaveText('It can’t be undone.');
+  await expect(question.getByRole('button', { name: 'Delete' })).toHaveClass('f-button f-button--danger');
+  await expect(question.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+  await question.getByRole('button', { name: 'Delete' }).click();
+  await expect(question).toHaveAccessibleName('Send it?');
+  await expect(question.locator('.f-confirm__message')).toBeHidden();
+  await expect(question.getByRole('button', { name: 'Ja' })).toHaveClass('f-button f-button--primary');
+  await page.keyboard.press('Escape');
+  await expect(question).toBeHidden();
+  // A dialog's words, and a busy button that ignores more clicks.
+  await page.evaluate(() => void window.fixture.dialog({ title: 'Bild', html: 'Ein Bild' }));
+  await page.getByRole('dialog', { name: 'Bild' }).getByRole('button', { name: 'Schließen' }).click();
+  await page.locator('#busy').click();
+  await expect(page.locator('#busy')).toHaveAttribute('aria-busy', 'true');
+  await page.locator('#busy').click();
+  expect(await page.evaluate(() => window.fixture.log)).toEqual(['undone', true, false, 'clicked']);
+});
