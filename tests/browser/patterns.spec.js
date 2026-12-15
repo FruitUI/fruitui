@@ -211,39 +211,62 @@ test('a toast announced while a modal dialog is open appears above it', async ({
   expect(await toast.evaluate(element => element.matches(':popover-open'))).toBe(true);
 });
 
-test('a toast sits at the window’s top end, below the header row', async ({ page }) => {
+test('a toast sits at the window’s bottom center', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/support.html');
-  await page.evaluate(() =>
-    window.dispatchEvent(new CustomEvent('fruit-toast', { detail: { message: 'Conversation assigned to Mia Patel' } })),
-  );
-  const toast = page.getByRole('status').filter({ hasText: 'Conversation assigned to Mia Patel' });
+  await page.goto('/admin.html');
+  const show = message =>
+    page.evaluate(message => window.dispatchEvent(new CustomEvent('fruit-toast', { detail: { message } })), message);
+  await show('Invitation sent');
+  const toast = page.getByRole('status').filter({ hasText: 'Invitation sent' });
   await expect(toast).toBeVisible();
-  const box = () => toast.boundingBox();
-  let { x, y, width } = await box();
-  expect(y).toBeCloseTo(80, 0);
-  expect(1280 - (x + width)).toBeCloseTo(16, 0);
-  // In a right-to-left page, the top left; --f-toast-top clears a taller header.
-  await page.evaluate(() => {
-    document.documentElement.dir = 'rtl';
-    document.documentElement.style.setProperty('--f-toast-top', '120px');
-  });
-  ({ x, y } = await box());
-  expect(x).toBeCloseTo(16, 0);
-  expect(y).toBeCloseTo(120, 0);
-  // On a phone, a long message wraps within the margins.
+  let { x, y, width, height } = await toast.boundingBox();
+  expect(x + width / 2).toBeCloseTo(640, 0);
+  expect(800 - (y + height)).toBeCloseTo(24, 0);
+  // --f-toast-bottom clears a bar of the application's own.
+  await page.evaluate(() => document.documentElement.style.setProperty('--f-toast-bottom', '60px'));
+  ({ y, height } = await toast.boundingBox());
+  expect(800 - (y + height)).toBeCloseTo(60, 0);
+  // On a phone, a long message wraps within the margins, in the middle.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() =>
-    window.dispatchEvent(
-      new CustomEvent('fruit-toast', {
-        detail: { message: 'Could not connect to the IMAP server for support@forma.example. Check the password.' },
-      }),
-    ),
-  );
-  await expect(toast).toBeHidden();
-  ({ x, width } = await page.getByRole('status').filter({ hasText: 'IMAP' }).boundingBox());
-  expect(x).toBeCloseTo(16, 0);
-  expect(x + width).toBeCloseTo(374, 0);
+  await show('Could not connect to the IMAP server for support@forma.example. Check the password.');
+  const long = page.getByRole('status').filter({ hasText: 'IMAP' });
+  await expect(long).toBeVisible();
+  ({ x, width } = await long.boundingBox());
+  expect(x).toBeGreaterThanOrEqual(16);
+  expect(x + width).toBeLessThanOrEqual(374);
+  expect(x + width / 2).toBeCloseTo(195, 0);
+});
+
+test('a toast shows above a composer, a save bar and dialog buttons at the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/admin.html');
+  // Bars at the bottom of the window, as a chat, a settings page and a sheet have them.
+  const below = (className, style) =>
+    page.evaluate(
+      async ({ className, style }) => {
+        document.querySelector('#bar')?.remove();
+        const bar = Object.assign(document.createElement('div'), { id: 'bar', className });
+        bar.style.cssText = `position: fixed; inset: auto 0 0; ${style}`;
+        bar.innerHTML =
+          '<div class="f-composer__footer" style="position: absolute; inset: auto 0 0; height: 40px"></div>';
+        document.body.append(bar);
+        window.dispatchEvent(new CustomEvent('fruit-toast', { detail: { message: 'Closed' } }));
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        return Math.round(
+          window.innerHeight - document.querySelector('.f-toast:popover-open').getBoundingClientRect().bottom,
+        );
+      },
+      { className, style },
+    );
+  expect(await below('f-composer', 'height: 100px')).toBe(112);
+  expect(await below('f-page__footer', 'height: 56px')).toBe(68);
+  expect(await below('f-dialog__footer', 'height: 70px')).toBe(82);
+  // Beside it, or above it: in nobody's way.
+  expect(await below('f-composer', 'height: 100px; right: auto; width: 200px')).toBe(24);
+  expect(await below('f-composer', 'height: 100px; bottom: 300px')).toBe(24);
+  // One that fills the window: above its buttons.
+  expect(await below('f-composer', 'height: 700px')).toBe(52);
 });
 
 test('a click or Escape closes a toast, unless it selects its text or a menu takes Escape', async ({ page }) => {
