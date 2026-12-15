@@ -1276,6 +1276,8 @@ test('a mailbox’s AI Assistant is one of its pages, its row saying what’s on
 
 for (const colorScheme of ['light', 'dark']) {
   test(`every page of a mailbox’s settings is accessible and fits in ${colorScheme} appearance`, async ({ page }) => {
+    // A dozen accessibility scans.
+    test.slow();
     await page.emulateMedia({ colorScheme });
     for (const name of [
       '',

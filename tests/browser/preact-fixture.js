@@ -548,8 +548,18 @@ function Outlets() {
 }
 
 const root = document.getElementById('root');
+/** A queue whose rows leave as they are handled; `shown`: what it lists (a key of its own for each). */
+function Queue({ ids, shown }) {
+  return html`<${ItemList} key=${shown} animated=${true} onEmptied=${() => log.push('emptied')} aria-label="Queue">
+    ${ids.map(id => html`<li key=${id} data-id=${id}><${ItemLink} href=${`#row-${id}`} title=${`Row ${id}`} subtitle="Subject" /></li>`)}
+  <//>`;
+}
+
 window.fixture = {
   log,
+  mountQueue(ids, shown = 'open') {
+    render(html`<${Queue} ids=${ids} shown=${shown} />`, root);
+  },
   mount() {
     render(html`<${List} />`, root);
   },

@@ -619,3 +619,66 @@ test('a toaster says what is said as soon as it is drawn', async ({ page }) => {
   });
   await expect(page.locator('#toaster > span')).toHaveText('Sent');
 });
+
+test('a row that goes leaves an animated list in place, while the rows below close up', async ({ page }) => {
+  const rows = page.getByRole('list', { name: 'Queue' }).locator('li');
+  const leave = await page.evaluate(() => {
+    const { fixture } = window;
+    fixture.mountQueue([1, 2, 3, 4]);
+    const elements = [...document.querySelectorAll('[data-id]')];
+    const top = elements[2].getBoundingClientRect().top;
+    fixture.mountQueue([1, 3, 4]);
+    const during = [...document.querySelectorAll('[data-id]')];
+    const animations = document.getAnimations().filter(animation => animation.effect.target.matches('li'));
+    animations.forEach(animation => animation.pause());
+    animations[0].currentTime = 110;
+    const halfway = elements[2].getBoundingClientRect().top;
+    return {
+      same: during.length === 4 && during.every((element, index) => element === elements[index]),
+      leaving: animations.map(animation => animation.effect.target.dataset.id),
+      inert: during.map(element => element.inert),
+      closing: halfway < top && halfway > elements[1].getBoundingClientRect().top,
+      fading: Number(getComputedStyle(elements[1]).opacity) < 1,
+    };
+  });
+  expect(leave).toEqual({
+    same: true,
+    leaving: ['2'],
+    inert: [false, true, false, false],
+    closing: true,
+    fading: true,
+  });
+  // Back while it leaves (Undo): as it was.
+  expect(
+    await page.evaluate(() => {
+      const element = document.querySelector('[data-id="2"]');
+      window.fixture.mountQueue([1, 2, 3, 4]);
+      return [
+        document.querySelector('[data-id="2"]') === element,
+        element.inert,
+        element.style.overflow,
+        getComputedStyle(element).opacity,
+        element.offsetHeight === element.nextElementSibling.offsetHeight,
+        document.getAnimations().length,
+      ];
+    }),
+  ).toEqual([true, false, '', '1', true, 0]);
+  // Several at once, then the last: the list says it is empty once they have left.
+  await page.evaluate(() => window.fixture.mountQueue([3]));
+  await expect(rows).toHaveText([/Row 3/]);
+  await page.evaluate(() => window.fixture.mountQueue([]));
+  await expect(rows).toHaveCount(0);
+  expect(await page.evaluate(() => window.fixture.log)).toEqual(['emptied']);
+});
+
+test('an animated list shows something else, or follows reduced motion, at once', async ({ page }) => {
+  const ids = () => page.evaluate(() => [...document.querySelectorAll('[data-id]')].map(element => element.dataset.id));
+  await page.evaluate(() => window.fixture.mountQueue([1, 2, 3]));
+  await page.evaluate(() => window.fixture.mountQueue([7, 8], 'closed'));
+  expect(await ids()).toEqual(['7', '8']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.fixture.mountQueue([8], 'closed'));
+  expect(await ids()).toEqual(['8']);
+  await page.evaluate(() => window.fixture.mountQueue([], 'closed'));
+  expect(await page.evaluate(() => window.fixture.log)).toEqual(['emptied']);
+});
