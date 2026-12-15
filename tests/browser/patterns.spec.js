@@ -175,6 +175,7 @@ test('a toast action sent with a message closes the toast and runs once', async 
   await send('Conversation closed.', 'count');
   await expect(toaster).toContainText('Conversation closed.');
   // Only the message's own action shows, not the initial message's.
+  await expect(toaster.locator('button[type="submit"]')).toBeHidden();
   await expect(toaster.getByRole('button', { name: 'Undo' })).toHaveCount(1);
   await toaster.getByRole('button', { name: 'Undo' }).click();
   await expect(toaster).toBeHidden();
