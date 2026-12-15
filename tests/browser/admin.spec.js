@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { expectAccessible, expectNoOverflow } from './helpers.js';
+import { collectPageErrors, expectAccessible, expectNoOverflow } from './helpers.js';
 import { readFile } from 'node:fs/promises';
 
 const errors = new WeakMap();
 test.beforeEach(async ({ page }) => {
   const messages = [];
   errors.set(page, messages);
-  page.on('pageerror', error => messages.push(error.message));
+  collectPageErrors(page, messages);
   await page.goto('/admin.html');
   await expect(rows(page)).toHaveCount(5);
 });

@@ -769,20 +769,21 @@ function ce() {
 	let e, t;
 	return {
 		init() {
-			let n = this.$el, r = P(n), i = JSON.stringify([r, F(n)]), a = () => {
+			let n = this.$el, r = P(n), i = JSON.stringify([r, F(n)]), a = n.getAttribute("aria-busy") === "true", o = () => {
 				t = null;
-				let e = r;
+				let e = a;
+				a &&= n.getAttribute("aria-busy") === "true";
+				let o = r;
 				r = P(n);
-				let a = JSON.stringify([r, F(n)]);
-				if (a === i) return;
-				i = a, I(n);
-				let o = document.activeElement;
-				if (o && o !== document.body && (!n.contains(o) || j(o))) return;
-				let s = r.length < e.length && r.every((t, n) => t === e[n]), c = [...n.querySelectorAll(`.f-drilldown__column ${M}[href]`)].filter((e) => j(e) && !e.closest(".f-drilldown__header")).filter((t) => e.includes(t.getAttribute("href"))).at(-1), l = [...n.querySelectorAll(".f-drilldown__title")].filter(j).at(-1);
-				(s ? c ?? l : l ?? c)?.focus({ preventScroll: !0 });
+				let s = JSON.stringify([r, F(n)]);
+				if (s === i || (i = s, I(n), e)) return;
+				let c = document.activeElement;
+				if (c && c !== document.body && (!n.contains(c) || j(c))) return;
+				let l = r.length < o.length && r.every((e, t) => e === o[t]), u = [...n.querySelectorAll(`.f-drilldown__column ${M}[href]`)].filter((e) => j(e) && !e.closest(".f-drilldown__header")).filter((e) => o.includes(e.getAttribute("href"))).at(-1), d = [...n.querySelectorAll(".f-drilldown__title")].filter(j).at(-1);
+				(l ? u ?? d : d ?? u)?.focus({ preventScroll: !0 });
 			};
 			requestAnimationFrame(() => I(n)), e = new MutationObserver(() => {
-				t ??= requestAnimationFrame(a);
+				t ??= requestAnimationFrame(o);
 			}), e.observe(n, {
 				subtree: !0,
 				childList: !0,

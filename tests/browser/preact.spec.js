@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './helpers.js';
 
 // The Preact components (src/preact): the Blade components' markup and behaviours, drawn by a script.
 test.beforeEach(async ({ page }) => {
@@ -220,7 +221,7 @@ test('one context menu serves every row and shows what it opened for', async ({ 
 
 test('behaviours end with their components', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.evaluate(() => window.fixture.unmount());
   await expect(page.locator('#root')).toBeEmpty();
   await page.keyboard.press('Shift+F10');
@@ -499,15 +500,21 @@ test('pagination shows the window of pages Laravel shows, as links or buttons', 
   await expect(page.locator('#one')).toHaveCount(0);
 });
 
-test('a copy button copies its value and a dialog opens and closes with its value', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('a copy button copies its value and a dialog opens and closes with its value', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // Clipboard permissions are a Chromium feature: elsewhere the copy isn't read back.
+  const reads = browserName === 'chromium';
+  if (reads) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate(() => window.fixture.mountTools());
   const copy = page.getByRole('button', { name: 'Copy Command' });
   await expect(copy).toHaveClass('f-button f-button--icon');
   await copy.click();
   await expect(page.locator('.f-copy').first()).toHaveAttribute('data-copied', '');
   await expect(page.locator('.f-copy').first().getByRole('status')).toHaveText('Copied!');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('php artisan schedule:run');
+  if (reads) expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('php artisan schedule:run');
   await expect(page.getByRole('button', { name: 'Copy Line' })).toHaveClass('f-button f-button--small');
   // The dialog is modal while open; its form closes it with the button's value.
   const dialog = page.getByRole('dialog', { name: 'Fetch Emails Now' });
@@ -603,4 +610,12 @@ test('toasts, questions and dialogs show in their outlets without Alpine', async
   await expect(page.locator('#busy')).toHaveAttribute('aria-busy', 'true');
   await page.locator('#busy').click();
   expect(await page.evaluate(() => window.fixture.log)).toEqual(['undone', true, false, 'clicked']);
+});
+
+test('a toaster says what is said as soon as it is drawn', async ({ page }) => {
+  await page.evaluate(() => {
+    window.fixture.mountOutlets();
+    window.fixture.toast('Sent', { tone: 'success' });
+  });
+  await expect(page.locator('#toaster > span')).toHaveText('Sent');
 });

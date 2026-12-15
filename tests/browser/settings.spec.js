@@ -552,3 +552,37 @@ test('Settings › AI Assistant keeps providers and limits, and a row per mailbo
   await expect(page).toHaveURL(/\/support\.html#\/mailbox\/billing\/settings\/ai$/);
   await expect(page.getByRole('combobox', { name: 'Language', exact: true })).toHaveValue('nl');
 });
+
+test('the first levels of a drill-down that starts busy leave focus alone', async ({ page }) => {
+  const levels = (root, title, busy) =>
+    page.evaluate(
+      ([root, title, busy]) => {
+        const element = document.querySelector(root);
+        element.innerHTML = `<section class="f-drilldown__column" aria-labelledby="${title}-title"><header class="f-drilldown__header"><h2 class="f-drilldown__title" id="${title}-title" tabindex="-1">${title}</h2></header></section>`;
+        if (!busy) element.removeAttribute('aria-busy');
+      },
+      [root, title, busy],
+    );
+  const settled = () => page.evaluate(() => new Promise(done => setTimeout(done, 100)));
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    document
+      .querySelector('#settings')
+      .insertAdjacentHTML(
+        'beforebegin',
+        '<div id="starting" class="f-drilldown" x-data="fruitDrilldown" aria-busy="true" style="block-size: 200px"></div>',
+      );
+  });
+  await settled();
+  await levels('#starting', 'First', true);
+  await settled();
+  await expect(page.locator('#First-title')).toBeVisible();
+  await expect(page.locator('#First-title')).not.toBeFocused();
+  // Known now: still the page loading.
+  await levels('#starting', 'Second', false);
+  await settled();
+  await expect(page.locator('#Second-title')).not.toBeFocused();
+  // Going on from there is navigating.
+  await levels('#starting', 'Third', false);
+  await expect(page.locator('#Third-title')).toBeFocused();
+});

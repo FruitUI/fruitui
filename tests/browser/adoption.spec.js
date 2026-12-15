@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './helpers.js';
 
 async function fixture(page, body) {
   await page.route('**/adoption-fixture', route =>
@@ -153,7 +154,7 @@ test('toast replacement cancels old dismissal and pause preserves reading time',
 
 test('core helpers preserve the native Editor when the optional plugin is absent', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await fixture(
     page,
     `<label for="fallback">Signature</label><div class="f-editor" x-data="fruitEditor"><div class="f-editor__toolbar" hidden><button data-fruit-command="bold">Bold</button></div><textarea class="f-input" id="fallback" name="signature" data-fruit-control>Plain fallback</textarea><div class="f-editor__surface" hidden></div></div>`,

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectAccessible } from './helpers.js';
+import { collectPageErrors, expectAccessible } from './helpers.js';
 import { readFileSync } from 'node:fs';
 
 const examples = [
@@ -16,7 +16,7 @@ for (const appearance of ['light', 'dark']) {
       page,
     }) => {
       const errors = [];
-      page.on('pageerror', error => errors.push(error.message));
+      collectPageErrors(page, errors);
       await page.emulateMedia({ colorScheme: appearance });
       await page.goto(path);
       const frame = page.locator(frameSelector);

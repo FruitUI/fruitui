@@ -11,6 +11,16 @@ export async function expectAccessible(page, ...include) {
   expect((await builder.analyze()).violations).toEqual([]);
 }
 
+/**
+ * The page's uncaught errors, added to `errors` as they come. Not WebKit's notice that a ResizeObserver
+ * is told of a change in the next frame, which it reports as one.
+ */
+export function collectPageErrors(page, errors) {
+  page.on('pageerror', error => {
+    if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message);
+  });
+}
+
 /** Neither the page nor the given container scrolls horizontally. */
 export async function expectNoOverflow(page, container) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

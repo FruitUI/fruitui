@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './helpers.js';
 
 test('single-file Mail preferences save and reload through the real Livewire host', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto('http://127.0.0.1:5180/preferences');
   const previews = page.getByRole('switch', { name: 'Show message previews' });
   const sounds = page.getByRole('switch', { name: 'Play a sound for new messages' });
@@ -21,7 +22,7 @@ test('single-file Mail preferences save and reload through the real Livewire hos
 
 test('real Laravel/Livewire host commits change and blur bindings and morphs enhanced controls', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto('http://127.0.0.1:5180');
   const editor = page.getByRole('textbox', { name: 'Signature', exact: true });
   await expect(editor).toHaveAttribute('contenteditable', 'true');

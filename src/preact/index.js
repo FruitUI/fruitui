@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { html } from 'htm/preact';
 import { attach } from '../js/attach.js';
 import { fruitListSelection } from '../js/list-selection.js';
@@ -58,12 +58,13 @@ export function useBehaviour(ref, behaviour, onChange) {
 /**
  * Runs a behaviour as useBehaviour does and keeps the state it sets (Show More's `overflowing`, a
  * history's `awayFromLatest`) in the component's state, for the markup that follows it. Returns
- * that state and a ref to the behaviour, whose methods the component calls.
+ * that state and a ref to the behaviour, whose methods the component calls. `effect` says when it
+ * attaches: an outlet, as soon as it's drawn (useLayoutEffect), to miss nothing said right after.
  */
-function useBehaviourState(ref, behaviour, initial) {
+function useBehaviourState(ref, behaviour, initial, effect = useEffect) {
   const [state, setState] = useState(initial);
   const attached = useRef(null);
-  useEffect(() => {
+  effect(() => {
     const handle = attach(ref.current, behaviour, {
       onChange: (name, value) =>
         setState(previous =>
@@ -492,8 +493,11 @@ export function Dialog({ open = false, onClose, size = 'medium', class: extra, c
   }, []);
   useEffect(() => {
     const dialog = ref.current;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      // Escape keeps the value it was closed with before.
+      dialog.returnValue = '';
+      dialog.showModal();
+    } else if (!open && dialog.open) dialog.close();
   }, [open]);
   return html`<dialog ref=${ref} class=${classes('f-dialog', size === 'large' && 'f-dialog--large', extra)} ...${rest}>
     ${children}
@@ -507,7 +511,8 @@ export function Dialog({ open = false, onClose, size = 'medium', class: extra, c
 export function Toaster({ duration = 4000, message = null, tone = null, class: extra, ...rest }) {
   const ref = useRef();
   const behaviour = useMemo(() => () => fruitToast({ duration, message, tone: tone ?? 'neutral' }), []);
-  const [{ notice, actionLabel }, toaster] = useBehaviourState(ref, behaviour, { notice: '', actionLabel: '' });
+  const silent = { notice: '', actionLabel: '' };
+  const [{ notice, actionLabel }, toaster] = useBehaviourState(ref, behaviour, silent, useLayoutEffect);
   const shown = value => (value ? undefined : 'display: none');
   return html`<div
     ref=${ref}
@@ -542,9 +547,8 @@ export function Confirmer({
   ...rest
 }) {
   const ref = useRef();
-  const [{ request }] = useBehaviourState(ref, fruitConfirmer, {
-    request: { title: '', message: '', confirm: '', cancel: '', tone: 'default' },
-  });
+  const none = { request: { title: '', message: '', confirm: '', cancel: '', tone: 'default' } };
+  const [{ request }] = useBehaviourState(ref, fruitConfirmer, none, useLayoutEffect);
   return html`<dialog
     ref=${ref}
     role="alertdialog"

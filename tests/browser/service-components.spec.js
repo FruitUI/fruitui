@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expectAccessible, tokenColor } from './helpers.js';
+import { collectPageErrors, expectAccessible, tokenColor } from './helpers.js';
 
 const combo = page => page.getByRole('combobox', { name: 'Assign Conversation' });
 const tokens = page => page.getByRole('textbox', { name: 'Recipients', exact: true });
@@ -14,7 +14,7 @@ test.afterEach(async ({ page }) => {
 test.beforeEach(async ({ page }) => {
   const errors = [];
   runtimeErrors.set(page, errors);
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto('/components.html');
   await expect(combo(page)).toBeVisible();
   await expect(signature(page)).toHaveAttribute('contenteditable', 'true');

@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { expectAccessible, tokenColor } from './helpers.js';
+import { collectPageErrors, expectAccessible, tokenColor } from './helpers.js';
 
 // The Support reference interface as a real Livewire 4 component (examples/laravel/support-desk.blade.php).
 const host = 'http://127.0.0.1:5180';
 
 async function openDesk(page, mailbox = 'all') {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto(`${host}/support/${mailbox}`);
   await expect(page.getByRole('combobox', { name: 'Assigned To' })).toBeVisible();
   return errors;
@@ -238,7 +238,7 @@ test('Livewire marks the current wire:navigate link and FruitUI styles it', asyn
 
 test('the desk works with Livewire’s injected scripts and the self-registering FruitUI entry', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto(`${host}/injected/support/all`);
   const assignee = page.getByRole('combobox', { name: 'Assigned To' });
   await expect(assignee).toHaveValue('Alex Morgan');
@@ -368,7 +368,7 @@ test('changing page scrolls the conversation pane back to the start of the list'
 
 test('a persisted sidebar keeps its element across wire:navigate and follows the current page', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto(`${host}/shell/inbox`);
   const sidebar = page.getByRole('navigation', { name: 'App' });
   await sidebar.evaluate(element => {

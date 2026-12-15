@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { expectAccessible } from './helpers.js';
+import { collectPageErrors, expectAccessible } from './helpers.js';
 
 // Mailbox settings as a real Livewire 4 component (examples/laravel/settings.blade.php).
 const host = 'http://127.0.0.1:5180';
 
 async function openSettings(page, query = '', heading = 'Support') {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto(`${host}/settings${query}`);
   await expect(level(page, heading)).toBeVisible();
   return errors;

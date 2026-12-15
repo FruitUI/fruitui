@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './helpers.js';
 
 // Real installed Livewire/Alpine client; intercepted transport keeps this fixture
 // independent of a Laravel web server. PHP tests cover server value validation.
@@ -31,7 +32,7 @@ function markup(data, changed = false) {
 
 test('Livewire model events and server morphs preserve widgets while updating native controls', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   const data = { assignee: 'alex', recipients: 'sophie@example.com', signature: '<p>Thanks, Alex</p>' };
   const fixture = `<!doctype html><html class="fruit-ui" lang="en"><head><title>Livewire widgets</title><link rel="stylesheet" href="/src/fruitui.css"><script>window.livewireScriptConfig = { csrf: 'fixture', uri: '/livewire-widget-update' };</script></head><body>${markup(data)}<script type="module">
     import { Livewire, Alpine } from '/vendor/livewire/livewire/dist/livewire.esm.js';

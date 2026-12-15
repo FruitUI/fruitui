@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { collectPageErrors } from './helpers.js';
 
 // The prebuilt files a host without a bundler links: Alpine (as Livewire injects it), FruitUI and the editor.
 const file = path => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -88,7 +89,7 @@ test('the standalone global brings Alpine, registers FruitUI and starts it, afte
   page,
 }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await openFixture(page, ['build/editor.global.js', 'build/standalone.global.js'], { alpine: false });
   await expect(page.locator('.f-editor__surface [contenteditable]')).toBeVisible();
   expect(

@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { expectAccessible } from './helpers.js';
+import { collectPageErrors, expectAccessible } from './helpers.js';
 
 const pageErrors = new WeakMap();
 test.beforeEach(({ page }) => {
   const errors = [];
   pageErrors.set(page, errors);
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
 });
 test.afterEach(({ page }) => {
   expect(pageErrors.get(page)).toEqual([]);

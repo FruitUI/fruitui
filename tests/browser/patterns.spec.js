@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { expectAccessible, shownLines, tokenColor } from './helpers.js';
+import { collectPageErrors, expectAccessible, shownLines, tokenColor } from './helpers.js';
 
 test('Mail and Support consume the same conversation styles and preserve their variants', async ({ page }) => {
   for (const [path, listName, variant] of [
@@ -294,7 +294,7 @@ for (const [name, url, frame] of [
 ]) {
   test(`${name} switches between its responsive layout and a phone-sized preview`, async ({ page }) => {
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    collectPageErrors(page, errors);
     await page.goto(url);
     const workspace = page.locator(frame);
     expect((await workspace.boundingBox()).width).toBeGreaterThan(900);
@@ -617,7 +617,7 @@ test('without a confirmer on the page, confirm() asks with the browser', async (
   ).toEqual({ message: 'Saved.', tone: 'success' });
   // Invalid requests fail loudly; Alpine reports expression errors as page errors.
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.evaluate(() => {
     for (const expression of [
       "$confirm({ title: 'Go?', tone: 'loud' })",

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expectAccessible, expectNoOverflow } from './helpers.js';
+import { collectPageErrors, expectAccessible, expectNoOverflow } from './helpers.js';
 
 // The Widget example (widget.html): an example website (examples/widget/site.html) whose script
 // (public/widget/t.js) shows a launcher and the chat window (widget/chat.html) in a frame.
@@ -26,7 +26,7 @@ async function send(page, text) {
 let errors;
 test.beforeEach(async ({ page }) => {
   errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, errors);
   await page.goto('/widget.html');
 });
 test.afterEach(() => expect(errors).toEqual([]));
