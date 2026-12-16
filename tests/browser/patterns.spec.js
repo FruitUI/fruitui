@@ -437,6 +437,40 @@ test('a thread separates messages, and sent, own, note and generated messages ea
   await expect(summary.locator('svg')).toHaveAttribute('aria-hidden', 'true');
 });
 
+test('a long name or address in a message heading wraps beside the time', async ({ page }) => {
+  await page.goto('/components.html');
+  const outside = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.style.cssText = 'width: 260px; position: relative';
+    document.querySelector('#component-message .fruit-ui, .fruit-ui').append(host);
+    const author = 'maximiliana.featherstonehaugh-cholmondeley@customer-service.example';
+    const found = [];
+    for (const layout of ['stacked', 'inline']) {
+      host.innerHTML = `<article class="f-message${layout === 'stacked' ? ' f-message--stacked' : ''}"><span class="f-message__avatar"><span class="f-avatar">M</span></span><header class="f-message__header"><div class="f-message__identity"><strong class="f-message__author"><a href="#">${author}</a></strong><span class="f-message__meta">Assigned to Wilhelmina Featherstonehaugh-Cholmondeley van der Westhuizen</span></div><time class="f-message__time">Just now</time></header><div class="f-message__body">Hello</div><div class="f-message__actions" role="group" aria-label="Actions"><button class="f-button f-button--icon">…</button></div></article>`;
+      const edge = host.getBoundingClientRect().right;
+      const time = host.querySelector('time').getBoundingClientRect();
+      for (const part of host.querySelectorAll('.f-message__author, .f-message__meta')) {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        for (const line of range.getClientRects()) {
+          if (line.right > edge + 1) found.push(`${layout} ${part.className} leaves the message`);
+          if (
+            line.right > time.left + 1 &&
+            line.left < time.right &&
+            line.bottom > time.top + 2 &&
+            line.top < time.bottom - 2
+          )
+            found.push(`${layout} ${part.className} runs into the time`);
+        }
+      }
+      if (time.height > 24) found.push(`${layout} the time wraps`);
+    }
+    host.remove();
+    return found;
+  });
+  expect(outside).toEqual([]);
+});
+
 test('the Support thread lists its entries newest first without a line before the first', async ({ page }) => {
   await page.goto('/support.html');
   const first = page.locator('.support-thread .f-thread > li').filter({ visible: true }).first();
