@@ -173,7 +173,10 @@ test('plain paste drops formatting and can be switched at runtime', async ({ pag
   await expect.poll(() => value(page)).toContain('<strong>Bold</strong>');
 });
 
-test('a channel’s formats limit the toolbar and the markup that shortcuts and paste can produce', async ({ page }) => {
+test('a channel’s formats limit the toolbar and the markup that shortcuts and paste can produce', async ({
+  page,
+  browserName,
+}) => {
   const root = page.locator('#editor-formats-example');
   const surface = root.locator('.f-editor__surface > .tiptap');
   const value = () => page.locator('#gallery-chat-editor').inputValue();
@@ -205,6 +208,31 @@ test('a channel’s formats limit the toolbar and the markup that shortcuts and 
       '<p>Title</p><p><em>One</em></p><p>Quote</p><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://example.com">Site</a> gone</p>',
     );
   await expectAccessible(page, '#component-editor');
+
+  // Images aren't among its formats: pasted ones go to the application with no insert, to attach;
+  // pasted with text, as a word processor's copy is, the text is pasted. Script-made paste events
+  // carry their data only in Chromium.
+  if (browserName !== 'chromium') return;
+  await page.locator('#gallery-chat-editor').evaluate(control =>
+    control.addEventListener('fruit-editor-upload', event => {
+      window.handed = { files: event.detail.files.map(file => file.name), insert: event.detail.insert };
+    }),
+  );
+  const pasteImage = text =>
+    surface.evaluate((element, text) => {
+      const data = new DataTransfer();
+      if (text) data.setData('text/plain', text);
+      data.items.add(new File(['png'], 'screenshot.png', { type: 'image/png' }));
+      element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    }, text);
+  await page.keyboard.press('ControlOrMeta+a');
+  await pasteImage();
+  await expect.poll(() => page.evaluate(() => window.handed)).toEqual({ files: ['screenshot.png'], insert: null });
+  expect(await value()).toContain('<p>Title</p>');
+  await page.evaluate(() => (window.handed = undefined));
+  await pasteImage('From a document');
+  await expect.poll(value).toBe('<p>From a document</p>');
+  expect(await page.evaluate(() => window.handed)).toBeUndefined();
 });
 
 test('an inline editor is a chat field: one line, formatting on demand, Enter sends', async ({ page }) => {

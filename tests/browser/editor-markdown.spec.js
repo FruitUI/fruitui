@@ -318,14 +318,26 @@ test('pasted formatting arrives as Markdown the field allows, and pasted images 
   await paste(field, { html: '<p><strong>bold</strong></p>', text: 'bold' });
   await expect(control).toHaveValue('bold');
   // An image is the application's to upload; it inserts the Markdown when it has an address.
-  const images = await addEditor(page, { id: 'images', formats: ['bold', 'image'] });
   await page.evaluate(() =>
     document.addEventListener('fruit-editor-upload', event => {
       event.preventDefault();
       window.uploaded = event.detail.files.map(file => file.name);
-      event.detail.insert('https://cdn.forma.example/logo.png', 'Logo');
+      window.inline = Boolean(event.detail.insert);
+      event.detail.insert?.('https://cdn.forma.example/logo.png', 'Logo');
     }),
   );
+  // A field without images hands them over with no insert, to attach; pasted with text, as a word
+  // processor's copy is, the text is pasted.
+  await paste(field, { files: [['screenshot.png', 'image/png']] });
+  await expect.poll(() => page.evaluate(() => window.uploaded)).toEqual(['screenshot.png']);
+  expect(await page.evaluate(() => window.inline)).toBe(false);
+  await expect(control).toHaveValue('bold');
+  await page.evaluate(() => (window.uploaded = null));
+  await page.keyboard.press('ControlOrMeta+a');
+  await paste(field, { text: 'From a document', files: [['rendering.png', 'image/png']] });
+  await expect(control).toHaveValue('From a document');
+  expect(await page.evaluate(() => window.uploaded)).toBeNull();
+  const images = await addEditor(page, { id: 'images', formats: ['bold', 'image'] });
   await paste(images.field, { files: [['logo.png', 'image/png']] });
   await expect(images.control).toHaveValue('![Logo](https://cdn.forma.example/logo.png)');
   expect(await page.evaluate(() => window.uploaded)).toEqual(['logo.png']);
